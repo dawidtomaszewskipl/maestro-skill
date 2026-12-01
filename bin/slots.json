@@ -8,8 +8,7 @@
   "sol":    {"family": "openai", "transports": ["codex"], "line_re": "^gpt-[0-9.]+-sol(-|$)"},
   "luna":   {"family": "openai", "transports": ["codex"], "line_re": "^gpt-[0-9.]+-luna(-|$)"},
   "terra":  {"family": "openai", "transports": ["codex"], "line_re": "^gpt-[0-9.]+-terra(-|$)"},
-  "argon":  {"family": "google", "transports": ["agy"], "line_re": "^gemini-[0-9.]+-argon(-|$)", "provisional": true},
   "carbon": {"family": "google", "transports": ["agy"], "line_re": "^gemini-[0-9.]+-carbon(-|$)", "provisional": true, "explicit_only": true},
-  "neon":   {"family": "google", "transports": ["agy"], "line_re": "^gemini-[0-9.]+-neon(-|$)", "provisional": true, "explicit_only": true},
+  "neon":   {"family": "google", "transports": ["agy"], "line_re": "^gemini-[0-9.]+-neon(-|$)", "provisional": true},
   "hydrogen": {"family": "google", "transports": ["agy"], "line_re": "^gemini-[0-9.]+-hydrogen(-|$)"}
 }

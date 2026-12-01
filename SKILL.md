@@ -116,7 +116,7 @@ settles the roster, the interview the spec); step 5 then probes the chosen
 slots — a failed probe asks that role again. Flags and the user's own words are
 answers and are not asked again; policy values are defaults, not answers. It
 ends with one reusable flag line per run (`/maestro --model=opus
---critic=astra,argon --rounds=2 --review=cross --tests=covering <task>`), then
+--critic=astra,neon --rounds=2 --review=cross --tests=covering <task>`), then
 the Assign line; separate runs go into the checkpoint's task queue. The advisor
 question is its own call (step 1b), only for a full run with an external
 implementer and only when the user's words did not settle it; recommended:
@@ -139,9 +139,8 @@ the run. **Family is decided by the model, never by the CLI.**
 | `sol` | `gpt-<v>-sol` — workhorse | OpenAI | codex |
 | `luna` | `gpt-<v>-luna` — fast, cheap | OpenAI | codex |
 | `terra` | `gpt-<v>-terra` — legacy, explicit only | OpenAI | codex |
-| `argon` | `gemini-<v>-argon` — frontier, provisional | Google | agy |
+| `neon` | `gemini-<v>-neon` — frontier, provisional | Google | agy |
 | `carbon` | `gemini-<v>-carbon` — provisional, explicit only | Google | agy |
-| `neon` | `gemini-<v>-neon` — provisional, explicit only | Google | agy |
 | `hydrogen` | `gemini-<v>-hydrogen` — fast, cheap | Google | agy |
 | `self` | you, directly | Claude | Edit/Write |
 
@@ -182,10 +181,11 @@ slot's identity. `maestro-roles --transports` decides it.
    otherwise `maestro-roles --row6` (first eligible of `sonnet`, `sol`,
    `hydrogen`), named in the Assign line; none → halt.
 
-`argon` is in no row: it is the Google critic and reviewer and builds only when
-named. `carbon` and `neon` (Gemini 4 Carbon and Neon, in agy's catalog since 2026-11) are in no row and
+`neon` (Gemini 4 Neon) is in no row: it is the Google critic and reviewer and builds only when
+named. It took Argon's place in 2.5.0: Google removed Gemini 4 Argon from agy on 2026-11-30.
+`carbon` (Gemini 4 Carbon) is in no row and
 in no automatic choice at all — critic, reviewer, arbiter, row 6, degraded modes:
-they run only when named (`--model`, `--critic`, `--reviewer` or policy), and an
+it runs only when named (`--model`, `--critic`, `--reviewer` or policy), and an
 eligible but unnamed one does not count as an eligible family (`maestro-roles`;
 `docs/workers.md`, "Evidence and the rubric").
 
@@ -194,7 +194,7 @@ critique `medium`, high-stakes critique `high`, build `medium`, review `high`,
 cascade draft `medium`; Gate B at the critique effort. Mapped per transport and
 clamped with `(clamped)`: codex `-c model_reasoning_effort` (the model's
 catalog range); agy slug suffix plus `--effort`, clamped to the suffixes that
-model lists (Hydrogen and Neon up to `xhigh`, Argon, Carbon and Claude-on-agy up
+model lists (Hydrogen and Neon up to `xhigh`, Carbon and Claude-on-agy up
 to `high`); `claude -p --effort` and `maestro-sdk --effort`. On Codex, agy,
 `claude -p` and the SDK always pass effort explicitly. On native Agent calls
 maestro passes none and records the model's default (the model is the dial; the
@@ -216,7 +216,7 @@ decided**.
 ## The cross-family rule
 
 Three families: **Claude** (`opus`/`fable`/`sonnet`/`haiku` and `self`),
-**OpenAI** (`astra`/`sol`/`luna`/`terra`), **Google** (`argon`/`carbon`/`neon`/`hydrogen`).
+**OpenAI** (`astra`/`sol`/`luna`/`terra`), **Google** (`neon`/`carbon`/`hydrogen`).
 Same-family models share blind spots, so **no plan critic and no cross reviewer
 shares the family of the builder whose code is committed**. Roles resolve over
 the (model, transport) pairs stage 0 found eligible; `"$MAESTRO/bin/maestro-roles"`
@@ -225,8 +225,8 @@ line.
 
 | Builder | Critic, first eligible | High stakes, first eligible | Second critic (high stakes): first family not yet used |
 | --- | --- | --- | --- |
-| Claude | sol, astra, argon, hydrogen | astra, sol, argon, hydrogen | google, openai |
-| OpenAI | opus, argon, hydrogen, sonnet | fable (budget allowing), opus, argon, hydrogen | google, claude |
+| Claude | sol, astra, neon, hydrogen | astra, sol, neon, hydrogen | google, openai |
+| OpenAI | opus, neon, hydrogen, sonnet | fable (budget allowing), opus, neon, hydrogen | google, claude |
 | Google | sol, opus | astra, fable, opus | openai, claude |
 
 - **Astra never critiques an OpenAI build — except in OpenAI-only degraded
@@ -239,7 +239,7 @@ line.
   stakes.
 - **With `--cascade` either the implementer or the drafter may end up the
   builder,** so every critic comes from a family other than both (Opus
-  implements, Luna drafts → `argon`). None eligible → halt with a question:
+  implements, Luna drafts → `neon`). None eligible → halt with a question:
   drop the cascade or change the drafter; high stakes: drop the cascade
   (`--unattended`: row 2, A6). With three families a cascade from another
   family leaves one critic family, so a high-stakes cascade has no second
@@ -248,9 +248,9 @@ line.
   critic or reviewer and approves nothing. Auto picks it from the critic order
   of another family; a named one may share the builder's family (noted). It
   never moves the critics or the reviewer.
-- Argon, Carbon and Neon in any role are marked `(provisional)` until the ledger
-  has measured them. Carbon and Neon are explicit-only (Roster): a named one
-  serves the role it was named for and nothing else; they are in none of the
+- Neon and Carbon in any role are marked `(provisional)` until the ledger
+  has measured them. Carbon is explicit-only (Roster): a named one
+  serves the role it was named for and nothing else; it is in none of the
   orders above.
 
 **Degraded modes.** Two eligible families: no high-stakes second critic, and
@@ -258,7 +258,7 @@ the report says so. **One eligible family** (the others off by policy or
 unavailable): critic and reviewer are another model *line* of that family —
 Claude: Fable for a Sonnet or Opus build, Opus for a Fable build (a denied model
 is skipped); OpenAI: Astra for a Sol or Luna build, Sol for an Astra build;
-Google: Argon for a Gemini build, Gemini for an Argon build. Marked
+Google: Neon for a Hydrogen build, Hydrogen for a Neon build. Marked
 `families=<x> (degraded: same-family critique)`; no second line → halt
 (`--unattended`: row 2, A7).
 

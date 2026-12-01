@@ -14,7 +14,7 @@
 #          review_active: bool (--review is full or cross)}
 #   eligible = slots with at least one eligible (model, transport) pair this run; "self" is the
 #   director's family AND model line — both must be known for self to build.
-#   An explicit_only slot (bin/slots.json: carbon, neon) is never chosen automatically and never
+#   An explicit_only slot (bin/slots.json: carbon) is never chosen automatically and never
 #   counts as an eligible family, per role: named as builder, drafter, critic (--critic or policy
 #   critic) it counts for the critic choice; named only as reviewer (--reviewer or policy
 #   reviewer) it is the reviewer and nothing else — the critic and degraded choice ignore it.
@@ -45,8 +45,8 @@
 #                              critics_with_findings: [slot…], director_family}
 #       the arbiter at the critique cap (docs/briefs.md, "Arbiter at the cap"): the first eligible
 #       slot of a family that is neither the builder's, nor the drafter's, nor that of any critic
-#       still holding a finding. Per family: openai sol, astra; google argon, hydrogen; claude opus,
-#       fable, sonnet (carbon and neon, explicit_only, are deliberately in no order). High stakes,
+#       still holding a finding. Per family: openai sol, astra; google neon, hydrogen; claude opus,
+#       fable, sonnet (carbon, explicit_only, is deliberately in no order). High stakes,
 #       or no such family → no arbiter: today's stop.
 # Output: {arbiter: slot|null, reason, stop: null | {reason}}
 set -euo pipefail
@@ -124,7 +124,7 @@ if [[ "${1:-}" == "--arbiter" ]]; then
     elif ($cw | length) == 0 then none("no critic holds a finding: nothing to arbitrate")
     elif ($excl | index("unknown")) != null then none("the family of the builder, the drafter or a critic is unknown")
     else
-      ([ (["openai", ["sol", "astra"]], ["google", ["argon", "hydrogen"]], ["claude", ["opus", "fable", "sonnet"]])
+      ([ (["openai", ["sol", "astra"]], ["google", ["neon", "hydrogen"]], ["claude", ["opus", "fable", "sonnet"]])
          | .[0] as $f | select(($excl | index($f)) == null)
          | .[1][] | . as $x | select(($el | index($x)) != null and fam($x) == $f) ] | first // null) as $a
       | "builder \($bf)\(if $df then ", drafter \($df)" else "" end), findings held by \($cf | join(", "))" as $who
@@ -155,22 +155,22 @@ exec jq -c --slurpfile slots "$SLOTS" '
 | ($el - $xo_out) as $el_c
 | ($el_c | map(fam(.)) | unique | map(select(. != "unknown"))) as $fams
 | ($in.named_reviewer // null) as $nr
-# the default orders: carbon and neon (explicit_only) are deliberately in none of them
-| { claude: {critic: ["sol","astra","argon","hydrogen"], hs: ["astra","sol","argon","hydrogen"], second: ["google","openai"]},
-    openai: {critic: ["opus","argon","hydrogen","sonnet"],
-             hs: ((if $in.fable_budget then ["fable"] else [] end) + ["opus","argon","hydrogen"]),
+# the default orders: carbon (explicit_only) is deliberately in none of them
+| { claude: {critic: ["sol","astra","neon","hydrogen"], hs: ["astra","sol","neon","hydrogen"], second: ["google","openai"]},
+    openai: {critic: ["opus","neon","hydrogen","sonnet"],
+             hs: ((if $in.fable_budget then ["fable"] else [] end) + ["opus","neon","hydrogen"]),
              second: ["google","claude"]},
     google: {critic: ["sol","opus"], hs: ["astra","fable","opus"], second: ["openai","claude"]} } as $T
 | def ok($s): ($el | index($s)) != null and (($excl | index(fam($s))) == null);
   def first_of($l): [ $l[] | select(ok(.)) ] | first // null;
   def slot_of_family($f): {openai: ["sol","astra","luna"], claude: ["opus","fable","sonnet"],
-                           google: ["argon","hydrogen"]}[$f] // [] | first_of(.);
+                           google: ["neon","hydrogen"]}[$f] // [] | first_of(.);
   def prov($s): if ($s | type) == "string" and ($S[$s].provisional // false) then ["\($s) is provisional (unmeasured)"] else [] end;
   def dorder($f): if $f == "claude" then
        (if (line($in.builder) // "" | IN("sonnet","opus")) then ["fable","opus","sonnet"] else ["opus","fable","sonnet"] end)
      elif $f == "openai" then
        (if line($in.builder) == "astra" then ["sol","luna"] else ["astra","sol","luna"] end)
-     else ["argon","hydrogen"] end;
+     else ["neon","hydrogen"] end;
   ([ $in.builder, $in.drafter ] | map(select(. != null)) | map(line(.)) | map(select(. != null))) as $used
   # the automatic reviewer, for when the default (the critic) is explicit-only and was named for
   # critique only: the same rules with every explicit-only slot left out that is not the builder or

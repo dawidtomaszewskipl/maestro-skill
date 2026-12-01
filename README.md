@@ -96,7 +96,7 @@ version and account are the same. Details: [setup and running](docs/guide/setup-
 | `/maestro --advisor <task>` | optional, off by default: the builder may stop once (`--advisor-checkpoints=2` or `3` for more) to ask a read-only model of another family for short guidance, which the director passes back; `--advisor=astra` names it. Advice is never a gate and is not measured yet |
 | `/maestro --resume` | continue an interrupted run |
 
-Plain words work too: "critique with argon", "opus through agy", "no browser tests". Every flag is
+Plain words work too: "critique with neon", "opus through agy", "no browser tests". Every flag is
 listed in `SKILL.md`; the cheat sheet with explanations is in the
 [glossary](docs/guide/glossary.md).
 
@@ -117,7 +117,7 @@ a new Sol needs no update of maestro.
 | | `sol` | the workhorse: large self-contained chunks, and the default critic of a Claude build |
 | | `luna` | fast and cheap: the drafter of a cascade (below) |
 | | `terra` | an older line, used only when you name it |
-| Google | `argon` | the Google critic and reviewer; builds only when you name it |
+| Google | `neon` | the Google critic and reviewer (Gemini 4 Neon; Argon until Google removed it on 2026-11-30); builds only when you name it |
 | | `carbon`, `neon` | Gemini 4 Carbon and Neon — unmeasured here: used only when you name them as builder, critic or cross reviewer (never a cascade drafter, never chosen as arbiter) |
 | | `hydrogen` | fast and cheap mechanical work, when you want to spare the Claude pool — Gemini 4 Hydrogen (Google's upgrade from Gemini 3.8 Flash, announced 2026-11-12; Flash is no longer used) |
 
@@ -185,8 +185,8 @@ has read the diff and run the tests itself.
 
 ## Known limits
 
-- **Argon** has not been measured as a builder yet, and **Gemini 4 Hydrogen** is new: Google has
-  not announced it, and the ledger has no runs of it yet.
+- **Neon** and **Hydrogen** are new: the ledger has no runs of either yet, so Neon stays
+  provisional in every role.
 - **Fable and Haiku** have no second subscription road: when their native limit runs out, only
   the API credit (`--sdk` or `api.fallback = true`) keeps them going.
 - **The API credit** is visible only in the Console; the dollar figure in the ledger is the SDK's

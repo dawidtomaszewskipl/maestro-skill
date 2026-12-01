@@ -84,7 +84,7 @@ preferences such as denied slots, pinned versions, families switched off.
 **Probe** — one cheap call ("Reply with exactly: OK") that proves the account can use a model on a
 road. Remembered for seven days.
 
-**Provisional** — a model the ledger has not measured enough: Argon. Marked in every
+**Provisional** — a model the ledger has not measured enough: Neon and Carbon. Marked in every
 assignment line.
 
 **Reviewer** — with `--review`, a cross-family model that reads the finished diff against the

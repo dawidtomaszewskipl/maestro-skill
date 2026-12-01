@@ -21,7 +21,8 @@ rather than trusting a table that has aged.
 ## Family is decided by the model, not by the CLI
 
 agy's catalog hosts other vendors' models next to Google's own (local measurement 2026-11-24,
-agy 1.5.16; the fixture is `tests/fixtures/catalogs/machine-2026-11-24/agy-models.txt`):
+agy 1.5.16; the fixture is `tests/fixtures/catalogs/machine-2026-11-24/agy-models.txt`; on
+2026-12-01 the Argon and 3.8 Flash slugs and GPT-OSS are gone, fixture `machine-2026-12-01`):
 
 ```
 $ agy models
@@ -357,10 +358,10 @@ The Gemini 4 line-up as agy 1.5.16 lists it (local measurement 2026-11-24, `agy 
 
 | Line | Slugs | Slot | Notes |
 | --- | --- | --- | --- |
-| Gemini 4 Argon | `gemini-4-argon-{low,medium,high}` | `argon` | the Google critic, reviewer and arbiter; provisional |
+| Gemini 4 Argon | `gemini-4-argon-{low,medium,high}` | none since 2.5 — removed from agy on 2026-11-30 (absent from `agy models` on 2026-12-01, fixture `machine-2026-12-01`) | was the Google critic, reviewer and arbiter |
 | Gemini 4 Carbon | `gemini-4-carbon-{low,medium,high}` | `carbon` — explicit-only, provisional | the Orchestrator's planner on Enterprise and ADC sign-ins (vendor: agy 1.5.10 notes) |
 | Gemini 4 Hydrogen | `gemini-4-hydrogen-{low,medium,high,xhigh}` | `hydrogen` | the Orchestrator's executor (same notes) |
-| Gemini 4 Neon | `gemini-4-neon-{low,medium,high,xhigh}` | `neon` — explicit-only, provisional | added to agy in 1.5.12 (`GEMINI_API_KEY`) and 1.5.13 (ADC sign-ins) (vendor: `agy changelog`) |
+| Gemini 4 Neon | `gemini-4-neon-{low,medium,high,xhigh}` | `neon` — the Google critic, reviewer and arbiter since 2.5; provisional | added to agy in 1.5.12 (`GEMINI_API_KEY`) and 1.5.13 (ADC sign-ins) (vendor: `agy changelog`) |
 | Gemini 3.8 Flash | `gemini-3.8-flash-{low,medium,high}` | no slot since 2.4 (dropped; the slug stays unmatched) | |
 | Orchestrator | `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator` ("Orchestrator (Carbon)"), `gemini-pro-orchestrator-argon` | none — `unmatched` | an Antigravity feature, not a model: a planner (Argon, Carbon or Neon) hands the plan's execution to an executor (Hydrogen). Not a maestro mechanism: one slug would be two models, so the family and the served model of each step could not be recorded |
 
@@ -395,7 +396,7 @@ carrying the current diff (SKILL.md, "Launching workers"; "Payload check" below)
 | Flag | Why it matters |
 | --- | --- |
 | `--model <slug>` | Mandatory on every call (family). The slug embeds the effort (`gemini-4-hydrogen-high`). |
-| `--effort low\|medium\|high\|xhigh\|max` | Session effort (the range grew to `max` by 1.5.9). Must agree with the slug — `…-high` with `--effort medium` contradicts itself — so maestro clamps to the efforts the model's slugs list: Hydrogen and Neon `low…xhigh`, Argon, Carbon and agy's Claude models `low…high` (2026-11-24). |
+| `--effort low\|medium\|high\|xhigh\|max` | Session effort (the range grew to `max` by 1.5.9). Must agree with the slug — `…-high` with `--effort medium` contradicts itself — so maestro clamps to the efforts the model's slugs list: Hydrogen and Neon `low…xhigh`, Carbon and agy's Claude models `low…high` (2026-11-24). |
 | `--mode plan` | Read-only planning mode — the critic setting. |
 | `--mode accept-edits` | Auto-approves edits, keeps other prompts — the build setting. |
 | `--add-dir <repo>` | **Required for project skills and rules.** Print mode does not treat cwd as the workspace: without `--add-dir` the worker sees only the 5 built-in skills. |
@@ -429,11 +430,12 @@ prompt for, so it was auto-denied. Add an allow-rule under permissions.allow in 
 
 Consequences:
 
-Everything below holds for every Google slot on agy — `hydrogen`, `argon`,
-and the explicit-only `carbon` and `neon` (not yet run as workers here).
+Everything below holds for every Google slot on agy — `hydrogen`, `neon`
+and the explicit-only `carbon` (Neon and Carbon not yet run as workers here).
 The measurements in the table are Flash's; Argon has since run as a plan critic (2026-10-16, 2026-10-28:
 reads the repository itself, no denial, a valid verdict first time) and stays provisional until the
-ledger has more than critiques. Hydrogen was announced by Google on 2026-11-12 (as the upgrade
+ledger has more than critiques; it was removed from agy on 2026-11-30 and `neon` took its place
+in 2.5.0, unmeasured here, on the published benchmarks above. Hydrogen was announced by Google on 2026-11-12 (as the upgrade
 path from Gemini 3.8 Flash; this page said on 2026-11-14 that it was unannounced, which was
 wrong). Its first probe passed on 2026-11-14
 (`gemini-4-hydrogen-low` → `SUCCESS`, response `OK`, no `finished_reason`; `gemini-4-argon-low` the
@@ -708,7 +710,8 @@ Artificial Analysis has Sol 6.2 3 points below 6.1 Sol on its Coding Agent Index
 Terminal-Bench 4.1 run is independent but single, with Opus 5.5 0.6 points ahead in the same table;
 Anthropic's Terminal-Bench 4.0 figures sit above Artificial Analysis's run; early-tester reports
 cut both ways. None of it is measured on maestro's own tasks. `sol` and `astra` resolve to 6.2 because the resolver follows the catalog, not because the
-rubric changed; `carbon` and `neon` are explicit-only slots, the first candidates to measure.
+rubric changed; `carbon` is an explicit-only slot; `neon` (automatic since 2.5) and `carbon` are the first
+candidates to measure.
 
 **The advisor (2.3.0) is optional and unmeasured.** No rubric row, order or rule names it, and none
 moved for it; the ledger's `advise` rows will show whether runs with an advisor need fewer fix

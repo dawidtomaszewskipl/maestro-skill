@@ -10,7 +10,7 @@ use", found afresh at the start of each run and then kept for the whole run.
 | --- | --- | --- |
 | Claude | `opus`, `fable`, `sonnet`, `haiku` | `fable` (Fable 5.2 today) the strongest and most expensive, `opus` the all-rounder, `sonnet` for mechanical builds, `haiku` for bulk edits |
 | OpenAI | `astra`, `sol`, `luna`, `terra` | `astra` the strongest, `sol` the workhorse, `luna` fast and cheap, `terra` an older line used only when named |
-| Google | `argon`, `carbon`, `neon`, `hydrogen` | `argon` the Google critic and reviewer; `carbon` and `neon` (Gemini 4 Carbon and Neon, in agy's catalog since November 2026) only when you name them; `hydrogen` fast and cheap — Gemini 4 Hydrogen (announced by Google on 2026-11-12 as the upgrade from Gemini 3.8 Flash; Flash itself is no longer used) |
+| Google | `neon`, `carbon`, `hydrogen` | `neon` (Gemini 4 Neon) the Google critic and reviewer — Argon was until Google removed it on 2026-11-30; `carbon` (Gemini 4 Carbon) only when you name it; `hydrogen` fast and cheap — Gemini 4 Hydrogen (announced by Google on 2026-11-12 as the upgrade from Gemini 3.8 Flash; Flash itself is no longer used) |
 
 There is also `self`: the director itself (a Claude model in Claude Code), for a change smaller
 than the handoff.
@@ -36,9 +36,9 @@ than the handoff.
 Models of one family share blind spots, so **no critic and no reviewer may share the family of
 the builder whose code gets committed.** The director applies a fixed order and names it:
 
-- Claude builds → `sol` critiques; on a risky change `astra`, with `argon` (else `hydrogen`) as the
+- Claude builds → `sol` critiques; on a risky change `astra`, with `neon` (else `hydrogen`) as the
   second critic.
-- OpenAI builds → `opus` critiques (`fable` on a risky change when the budget allows), with `argon`
+- OpenAI builds → `opus` critiques (`fable` on a risky change when the budget allows), with `neon`
   as the second critic on a risky change.
 - Google builds → `sol` critiques; on a risky change `astra`, with `opus` (or `fable`) second.
 - `astra` never critiques an OpenAI build, except when OpenAI is the only family present.
@@ -86,12 +86,12 @@ forces one road and never switches.
 
 ## Provisional models
 
-`argon` is marked **provisional** in every assignment line: it has critiqued plans well, but the
-ledger has not measured it as a builder yet. It is also never a cascade drafter.
+`neon` is marked **provisional** in every assignment line: published benchmarks put it near the
+top, but the ledger has not measured it on maestro's tasks yet. It is also never a cascade drafter.
 
-`carbon` and `neon` are provisional too, and **explicit-only**: the director never picks them on
+`carbon` is provisional too, and **explicit-only**: the director never picks it on
 its own — not as builder, critic, reviewer or arbiter — and an unnamed one does not count as an
-extra family. Name one (`--critic=neon`, `--reviewer=carbon`, `--model=neon`, or the policy's
+extra family. Name it (`--critic=carbon`, `--reviewer=carbon`, `--model=carbon`, or the policy's
 `critic`/`reviewer`) and it serves that role — builder, critic or cross reviewer; it is never a
 cascade drafter, and a critic named for critique is not reused as the reviewer. Published benchmarks put them near the top, but from
 one or two sources; the rubric changes only when maestro's own ledger shows it.

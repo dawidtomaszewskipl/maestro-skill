@@ -1,3 +1,17 @@
+## 2.5.0 — 2026-12-01
+
+**Slot `argon` removed; `neon` is the Google critic, reviewer and arbiter.** Google removed Gemini 4
+Argon from agy on 2026-11-30: on 2026-12-01 `agy models` (agy 1.5.16) lists no `gemini-4-argon-*`
+slug, and no 3.8 Flash or GPT-OSS either (fixture `machine-2026-12-01`). `neon` (Gemini 4 Neon)
+takes Argon's place in every automatic order — critic, high-stakes critic, second critic, reviewer,
+arbiter, advisor and the Google degraded mode (Neon for a Hydrogen build, Hydrogen for a Neon build) —
+and is no longer explicit-only; it stays provisional and is in no rubric row. `carbon` stays
+explicit-only. `--model=argon`, `--critic=argon` and `argon` in a policy file are now an unknown slot
+and fail loudly; Argon slugs stay unmatched in the catalog. The choice of Neon rests on published
+benchmarks (`docs/workers.md`: FrontierCode 2.0 46.2 % for Neon, 27.6 % for Argon), not on the
+ledger: Neon has not run in maestro yet. The Argon measurements stay in `docs/workers.md` and
+`docs/evidence.md` as history. Tests: 790 passed.
+
 ## 2.4.0 — 2026-11-25
 
 **Slot `gemini` is now `hydrogen`; Gemini Flash is dropped.** Every Google model line now has a slot

@@ -25,7 +25,7 @@ mechanical half.
 ## Drafters
 
 maestro keeps the drafters `luna`, `haiku` and `hydrogen` (a cascade's value rests on a measured
-cheap drafter, so the provisional `argon` is not one, nor are the explicit-only `carbon` and `neon`). `haiku` drafts through the native transport
+cheap drafter, so the provisional `neon` is not one, nor is the explicit-only `carbon`). `haiku` drafts through the native transport
 (or `api`); in a headless Claude Code that is `claude -p` with the edits-only tool set, so the
 director runs the drafter's tests as it does for a Gemini drafter.
 
@@ -40,7 +40,7 @@ Illegal: `--cascade` with `--model=luna|haiku`, a drafter equal to the implement
 
 **Critic family.** Either the implementer or the drafter may end up the builder, and no plan critic
 may share the committed builder's family. So every plan critic comes from a family other than both
-(Opus implements, Luna drafts → `argon` critiques the plan; Claude only: a Claude model different
+(Opus implements, Luna drafts → `neon` critiques the plan; Claude only: a Claude model different
 from both — `maestro-roles` removes the drafter's family from every critic order first). With three
 families a cascade whose implementer and drafter come from two of them leaves exactly one family for
 the critics, so a high-stakes change can have no second critic there (the Assign line says so). When the eligible families cannot give that (implementer and

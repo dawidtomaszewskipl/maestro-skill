@@ -66,7 +66,7 @@ if group T2 "catalog"; then
   jqt "machine: sol newest 6.1" "$out" '.slots.codex.sol[0] == "6.1"'
   jqt "machine: astra 6" "$out" '.slots.codex.astra == ["6"]'
   jqt "machine: hydrogen is Gemini 4 Hydrogen only (3.8 Flash is no line)" "$out" '.slots.agy.hydrogen == ["4"]'
-  jqt "machine: argon 4, agy opus and sonnet 5.5" "$out" '.slots.agy.argon == ["4"] and .slots.agy.opus == ["5.5"] and .slots.agy.sonnet == ["5.5"]'
+  jqt "machine: no argon slot (Argon slugs unmatched), agy opus and sonnet 5.5" "$out" '(.slots.agy | has("argon") | not) and .slots.agy.opus == ["5.5"] and .slots.agy.sonnet == ["5.5"]'
   jqt "machine: only codex and agy are sources" "$out" '(.sources | keys) == ["agy","codex"] and (.slots | keys) == ["agy","codex"]'
   cat_="$WORK/c1/catalog.json"
   jqt "machine: hydrogen slugs up to xhigh" "$(cat "$cat_")" \
@@ -76,7 +76,7 @@ if group T2 "catalog"; then
   jqt "machine: codex identity from the cache" "$(cat "$cat_")" '.sources.codex.identity == "fixture-identity"'
   pickm() { MAESTRO_STATE="$WORK/c1" "$B/maestro-catalog" pick "$@" --catalog "$cat_"; }
   jqt "machine: pick hydrogen xhigh → hydrogen" "$(pickm hydrogen agy --effort xhigh)" '.slug == "gemini-4-hydrogen-xhigh" and .version == "4"'
-  jqt "machine: argon has no xhigh" "$(pickm argon agy --effort xhigh)" '.action == "none"'
+  jqt "machine: neon has no xhigh" "$(pickm neon agy --effort xhigh)" '.action == "none"'
   jqt "machine: a pin to the old Flash 3.8 finds nothing" "$(pickm hydrogen agy --pin 3.8 --effort high)" '.action == "none"'
   jqt "machine: hydrogen by exact slug" "$(pickm hydrogen agy --pin-slug gemini-4-hydrogen-low)" '.slug == "gemini-4-hydrogen-low"'
   jqt "machine: orchestrator cannot be pinned to hydrogen" "$(pickm hydrogen agy --pin-slug gemini-pro-orchestrator-g1-pro)" '.action == "none" and (.reason | test("not a hydrogen model"))'
@@ -95,9 +95,9 @@ if group T2 "catalog"; then
     '.[0].version == [4] and length == 1 and .[0].slugs == {"high":"gemini-4-neon-high","xhigh":"gemini-4-neon-xhigh","medium":"gemini-4-neon-medium","low":"gemini-4-neon-low"}'
   jqt "machine 11-24: hydrogen → hydrogen 4 only (Carbon and Neon are not mixed in, Flash 3.8 is no line)" "$(cand2 hydrogen agy)" \
     '(map(.version)) == [[4]] and .[0].slugs == {"high":"gemini-4-hydrogen-high","xhigh":"gemini-4-hydrogen-xhigh","medium":"gemini-4-hydrogen-medium","low":"gemini-4-hydrogen-low"}'
-  jqt "machine 11-24: argon unchanged" "$(cand2 argon agy)" '.[0].slugs.high == "gemini-4-argon-high"'
-  jqt "machine 11-24: Flash 3.8, all three orchestrator slugs (the unsuffixed Carbon one too) and gpt-oss unmatched" "$(cat "$cat2")" \
-    '(.transports.agy.unmatched | sort) == ["gemini-3.8-flash-high","gemini-3.8-flash-low","gemini-3.8-flash-medium","gemini-pro-orchestrator","gemini-pro-orchestrator-argon","gemini-pro-orchestrator-neon","gpt-oss-120b-medium"] and .transports.codex.unmatched == []'
+  jqt "machine 11-24: argon is no slot any more" "$(cand2 argon agy)" '. == []'
+  jqt "machine 11-24: Argon 4, Flash 3.8, all three orchestrator slugs (the unsuffixed Carbon one too) and gpt-oss unmatched" "$(cat "$cat2")" \
+    '(.transports.agy.unmatched | sort) == ["gemini-3.8-flash-high","gemini-3.8-flash-low","gemini-3.8-flash-medium","gemini-4-argon-high","gemini-4-argon-low","gemini-4-argon-medium","gemini-pro-orchestrator","gemini-pro-orchestrator-argon","gemini-pro-orchestrator-neon","gpt-oss-120b-medium"] and .transports.codex.unmatched == []'
   jqt "machine 11-24: codex client 0.172.0, identity from the cache" "$out" '.sources.codex.client_version == "0.172.0" and .sources.codex.identity == "fixture-identity"'
   pickm2() { MAESTRO_STATE="$WORK/c7" "$B/maestro-catalog" pick "$@" --catalog "$cat2"; }
   jqt "machine 11-24: pick neon xhigh → the full slug" "$(pickm2 neon agy --effort xhigh)" '.action == "probe" and .slug == "gemini-4-neon-xhigh" and .version == "4"'
@@ -108,20 +108,27 @@ if group T2 "catalog"; then
   jqt "machine 11-24: an orchestrator slug cannot be pinned to neon" "$(pickm2 neon agy --pin-slug gemini-pro-orchestrator-neon)" '.action == "none" and (.reason | test("not a neon model"))'
   jqt "machine 11-24: a neon slug cannot be pinned to hydrogen" "$(pickm2 hydrogen agy --pin-slug gemini-4-neon-high)" '.action == "none"'
 
+  # This machine's agy catalog on 2026-12-01 (agy 1.5.16; codex files copied from 11-24): Argon and Flash gone.
+  M3="$FX/catalogs/machine-2026-12-01"
+  out="$(MAESTRO_STATE="$WORK/c8" "$B/maestro-catalog" refresh --fixtures "$M3" --out "$WORK/c8/catalog.json")"
+  jqt "machine 12-01: google slots are hydrogen, carbon and neon, all 4" "$out" '.slots.agy | {hydrogen, carbon, neon} == {hydrogen: ["4"], carbon: ["4"], neon: ["4"]}'
+  jqt "machine 12-01: no argon, no Flash in the agy listing" "$(cat "$WORK/c8/catalog.json")" \
+    '(.transports.agy.slots | has("argon") | not) and ((.transports.agy.unmatched | sort) == ["gemini-pro-orchestrator","gemini-pro-orchestrator-argon","gemini-pro-orchestrator-neon"])'
+
   # Synthetic catalogs: integer generations, multi-digit components, excluded suffixes.
   S="$WORK/syn"; mkdir -p "$S"
   jq -n '{models: ([ "gpt-6.1-sol","gpt-6.10-sol","gpt-6.9-sol","gpt-7-sol","gpt-6.2-sol-preview","gpt-6-astra","gpt-reserve" ]
                     | map({slug: ., visibility: "list", supported_reasoning_levels: [{effort: "low"},{effort: "medium"}]}))}' > "$S/codex-models.json"
-  printf 'Fetching available models...\ngemini-3.8-flash-high\tG\ngemini-4-flash-high\tG4\ngemini-4-hydrogen-high\tH4\ngemini-4-flash-low\tG4l\ngemini-4-flash-preview-high\tP\ngemini-4-argon-low\tA\ngemini-4-argon-high\tA\ngemini-4-argon-preview-high\tAP\nclaude-opus-5-10-high\tO\nclaude-opus-5-5-high\tO\n' > "$S/agy-models.txt"
+  printf 'Fetching available models...\ngemini-3.8-flash-high\tG\ngemini-4-flash-high\tG4\ngemini-4-hydrogen-high\tH4\ngemini-4-flash-low\tG4l\ngemini-4-flash-preview-high\tP\ngemini-4-neon-low\tA\ngemini-4-neon-high\tA\ngemini-4-neon-preview-high\tAP\nclaude-opus-5-10-high\tO\nclaude-opus-5-5-high\tO\n' > "$S/agy-models.txt"
   out="$(MAESTRO_STATE="$WORK/c2" "$B/maestro-catalog" refresh --fixtures "$S" --out "$WORK/c2/catalog.json")"
   jqt "synthetic: sol order 7, 6.10, 6.9, 6.1" "$out" '.slots.codex.sol == ["7","6.10","6.9","6.1"]'
   jqt "synthetic: hydrogen 4 only, Flash lines are unmatched" "$(jq -c '. + {slots: ($o.slots)}' --argjson o "$out" "$WORK/c2/catalog.json")" '.slots.agy.hydrogen == ["4"] and (.transports.agy.unmatched | index("gemini-3.8-flash-high") != null) and (.transports.agy.unmatched | index("gemini-4-flash-high") != null)'
-  jqt "synthetic: argon is its own line, not hydrogen" "$out" '.slots.agy.argon == ["4"]'
+  jqt "synthetic: neon is its own line, not hydrogen" "$out" '.slots.agy.neon == ["4"]'
   jqt "synthetic: Flash slugs of the same version are not mixed into Hydrogen" "$(cat "$WORK/c2/catalog.json")" \
     '.transports.agy.slots.hydrogen[0].slugs == {"high":"gemini-4-hydrogen-high"}'
   jqt "synthetic: opus 5.10 before 5.5" "$out" '.slots.agy.opus == ["5.10","5.5"]'
   jqt "synthetic: preview and dated slugs unmatched" "$(cat "$WORK/c2/catalog.json")" \
-    '(.transports.codex.unmatched | index("gpt-6.2-sol-preview") != null) and (.transports.agy.unmatched | index("gemini-4-flash-preview-high") != null) and (.transports.agy.unmatched | index("gemini-4-argon-preview-high") != null)'
+    '(.transports.codex.unmatched | index("gpt-6.2-sol-preview") != null) and (.transports.agy.unmatched | index("gemini-4-flash-preview-high") != null) and (.transports.agy.unmatched | index("gemini-4-neon-preview-high") != null)'
   # Bundled fallback: no live catalog and no cache.
   Bd="$WORK/bundled"; mkdir -p "$Bd"
   jqt "no live catalog, no cache, no bundled → acquisition failure" \
@@ -164,9 +171,9 @@ if group T2 "catalog"; then
   jqt "pick: an excluded slug of another model cannot be pinned to hydrogen" \
     "$(MAESTRO_STATE="$P" "$B/maestro-catalog" pick hydrogen agy --pin-slug kimi-k3-high --catalog "$P/ck.json")" '.action == "none" and (.reason | test("not a hydrogen model"))'
   jqt "pick: effort with no slug → none" "$(pick hydrogen agy --effort max)" '.action == "none"'
-  jqt "pick: argon high on agy" "$(pick argon agy --effort high)" '.action == "probe" and .slug == "gemini-4-argon-high"'
-  jqt "pick: an argon preview can be pinned to argon" "$(pick argon agy --pin-slug gemini-4-argon-preview-high)" '.excluded == true and .slug == "gemini-4-argon-preview-high"'
-  jqt "pick: an argon slug cannot be pinned to hydrogen" "$(pick hydrogen agy --pin-slug gemini-4-argon-preview-high)" '.action == "none" and (.reason | test("not a hydrogen model"))'
+  jqt "pick: neon high on agy" "$(pick neon agy --effort high)" '.action == "probe" and .slug == "gemini-4-neon-high"'
+  jqt "pick: a neon preview can be pinned to neon" "$(pick neon agy --pin-slug gemini-4-neon-preview-high)" '.excluded == true and .slug == "gemini-4-neon-preview-high"'
+  jqt "pick: a neon slug cannot be pinned to hydrogen" "$(pick hydrogen agy --pin-slug gemini-4-neon-preview-high)" '.action == "none" and (.reason | test("not a hydrogen model"))'
   jqt "pick: line without candidates → none + previous" \
     "$(jq '.previous = {luna: {codex: "6"}}' "$P/catalog.json" > "$P/cp.json"; MAESTRO_STATE="$P" "$B/maestro-catalog" pick luna codex --catalog "$P/cp.json")" \
     '.action == "none" and .previous == "6"'
@@ -578,23 +585,23 @@ fi
 
 # =============================================================================================
 if group T7 "role resolution"; then
-  ALL='["opus","fable","sonnet","haiku","astra","sol","luna","terra","argon","hydrogen","self"]'
+  ALL='["opus","fable","sonnet","haiku","astra","sol","luna","terra","neon","hydrogen","self"]'
   NOARGON='["opus","fable","sonnet","haiku","astra","sol","luna","terra","hydrogen","self"]'
   roles() { "$B/maestro-roles" <<<"$1"; }
   jqt "claude build → sol" "$(roles '{"builder":"opus","eligible":'"$ALL"'}')" '.critics == ["sol"] and .reviewer == "sol"'
-  jqt "claude build, high stakes → astra + argon" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$ALL"'}')" '.critics == ["astra","argon"]'
-  jqt "claude build, high stakes, argon not eligible → astra + hydrogen" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$NOARGON"'}')" '.critics == ["astra","hydrogen"]'
+  jqt "claude build, high stakes → astra + neon" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$ALL"'}')" '.critics == ["astra","neon"]'
+  jqt "claude build, high stakes, neon not eligible → astra + hydrogen" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$NOARGON"'}')" '.critics == ["astra","hydrogen"]'
   jqt "openai build → opus" "$(roles '{"builder":"sol","eligible":'"$ALL"'}')" '.critics == ["opus"]'
-  jqt "openai build, hs, fable budget → fable + argon" "$(roles '{"builder":"sol","high_stakes":true,"fable_budget":true,"eligible":'"$ALL"'}')" '.critics == ["fable","argon"]'
-  jqt "openai build, hs, no fable budget → opus + argon" "$(roles '{"builder":"sol","high_stakes":true,"eligible":'"$ALL"'}')" '.critics == ["opus","argon"]'
+  jqt "openai build, hs, fable budget → fable + neon" "$(roles '{"builder":"sol","high_stakes":true,"fable_budget":true,"eligible":'"$ALL"'}')" '.critics == ["fable","neon"]'
+  jqt "openai build, hs, no fable budget → opus + neon" "$(roles '{"builder":"sol","high_stakes":true,"eligible":'"$ALL"'}')" '.critics == ["opus","neon"]'
   jqt "google build → sol" "$(roles '{"builder":"hydrogen","eligible":'"$ALL"'}')" '.critics == ["sol"]'
-  jqt "argon build is google: argon and hydrogen never critique it" "$(roles '{"builder":"argon","high_stakes":true,"eligible":'"$ALL"'}')" '.critics == ["astra","opus"]'
+  jqt "neon build is google: neon and hydrogen never critique it" "$(roles '{"builder":"neon","high_stakes":true,"eligible":'"$ALL"'}')" '.critics == ["astra","opus"]'
   jqt "three families: cascade (luna) + high stakes → one google critic, no second, said" "$(roles '{"builder":"opus","drafter":"luna","high_stakes":true,"eligible":'"$ALL"'}')" \
-    '.critics == ["argon"] and (.notes | any(test("no second critic")))'
+    '.critics == ["neon"] and (.notes | any(test("no second critic")))'
   jqt "three families: google build, hs → openai then claude" "$(roles '{"builder":"hydrogen","high_stakes":true,"eligible":'"$ALL"'}')" '.critics == ["astra","opus"]'
   jqt "three families: openai build, hs, google out → one claude critic" "$(roles '{"builder":"sol","high_stakes":true,"eligible":["opus","sol","astra"]}')" '.critics == ["opus"] and (.notes | any(test("no second critic")))'
-  jqt "cascade removes the drafter family" "$(roles '{"builder":"opus","drafter":"luna","eligible":'"$ALL"'}')" '.critics == ["argon"]'
-  jqt "hydrogen drafter removes argon too" "$(roles '{"builder":"opus","drafter":"hydrogen","eligible":'"$ALL"'}')" '.critics == ["sol"]'
+  jqt "cascade removes the drafter family" "$(roles '{"builder":"opus","drafter":"luna","eligible":'"$ALL"'}')" '.critics == ["neon"]'
+  jqt "hydrogen drafter removes neon too" "$(roles '{"builder":"opus","drafter":"hydrogen","eligible":'"$ALL"'}')" '.critics == ["sol"]'
   jqt "cascade unsatisfiable → stop" "$(roles '{"builder":"opus","drafter":"luna","eligible":["opus","luna","sonnet"]}')" '.stop.remedy == "drop the cascade or change the drafter"'
   jqt "cascade unsatisfiable, high stakes → drop the cascade" "$(roles '{"builder":"opus","drafter":"luna","high_stakes":true,"eligible":["opus","luna","sonnet"]}')" '.stop.remedy == "drop the cascade"'
   jqt "two families, high stakes → no second critic, said" "$(roles '{"builder":"opus","high_stakes":true,"eligible":["opus","sol","astra"]}')" '.critics == ["astra"] and (.notes | any(test("no second critic")))'
@@ -604,90 +611,90 @@ if group T7 "role resolution"; then
   jqt "openai only: sol build → astra (the exception, noted)" "$(roles '{"builder":"sol","eligible":["astra","sol","luna"]}')" '.critics == ["astra"] and (.notes | any(test("Astra critiques")))'
   jqt "openai only: astra build → sol" "$(roles '{"builder":"astra","eligible":["astra","sol"]}')" '.critics == ["sol"]'
   jqt "google only, one line → stop" "$(roles '{"builder":"hydrogen","eligible":["hydrogen"]}')" '.stop != null'
-  jqt "google only: hydrogen build → argon (degraded)" "$(roles '{"builder":"hydrogen","eligible":["argon","hydrogen"]}')" '.critics == ["argon"] and .degraded == "google"'
-  jqt "google only: argon build → hydrogen (degraded)" "$(roles '{"builder":"argon","eligible":["argon","hydrogen"]}')" '.critics == ["hydrogen"] and .degraded == "google"'
+  jqt "google only: hydrogen build → neon (degraded)" "$(roles '{"builder":"hydrogen","eligible":["neon","hydrogen"]}')" '.critics == ["neon"] and .degraded == "google"'
+  jqt "google only: neon build → hydrogen (degraded)" "$(roles '{"builder":"neon","eligible":["neon","hydrogen"]}')" '.critics == ["hydrogen"] and .degraded == "google"'
   jqt "named critic from the builder family → stop" "$(roles '{"builder":"opus","named_critics":["sonnet"],"eligible":'"$ALL"'}')" '.stop != null'
   jqt "two named critics, one family, high stakes → stop" "$(roles '{"builder":"opus","high_stakes":true,"named_critics":["sol","astra"],"eligible":'"$ALL"'}')" '.stop != null'
-  jqt "named critics win over policy" "$(roles '{"builder":"opus","named_critics":["argon"],"policy_critic":"hydrogen","eligible":'"$ALL"'}')" '.critics == ["argon"]'
+  jqt "named critics win over policy" "$(roles '{"builder":"opus","named_critics":["neon"],"policy_critic":"hydrogen","eligible":'"$ALL"'}')" '.critics == ["neon"]'
   jqt "policy critic used when legal" "$(roles '{"builder":"opus","policy_critic":"hydrogen","eligible":'"$ALL"'}')" '.critics == ["hydrogen"]'
   jqt "policy critic from the builder family is dropped" "$(roles '{"builder":"opus","policy_critic":"sonnet","eligible":'"$ALL"'}')" '.critics == ["sol"]'
   jqt "self with unknown director family → stop" "$(roles '{"builder":"self","director_family":null,"eligible":["sol"]}')" '.stop != null'
   jqt "self as a known claude director (family and line) → sol" "$(roles '{"builder":"self","director_family":"claude","director_line":"opus","eligible":["self","sol"]}')" '.critics == ["sol"]'
   jqt "self with known family but unknown line → stop" "$(roles '{"builder":"self","director_family":"claude","eligible":["self","sol"]}')" '.stop != null'
-  jqt "named critic not available → stop" "$(roles '{"builder":"opus","named_critics":["argon"],"eligible":["opus","sol"]}')" '.stop.reason | test("not available")'
+  jqt "named critic not available → stop" "$(roles '{"builder":"opus","named_critics":["neon"],"eligible":["opus","sol"]}')" '.stop.reason | test("not available")'
   jqt "high stakes, one named critic → a second family added" "$(roles '{"builder":"opus","high_stakes":true,"named_critics":["sol"],"eligible":["opus","sol","hydrogen"]}')" '.critics == ["sol","hydrogen"]'
-  jqt "named argon critic of a claude build" "$(roles '{"builder":"opus","named_critics":["argon"],"eligible":'"$ALL"'}')" '.critics == ["argon"] and .reviewer == "argon" and (.notes | any(test("argon is provisional")))'
+  jqt "named neon critic of a claude build" "$(roles '{"builder":"opus","named_critics":["neon"],"eligible":'"$ALL"'}')" '.critics == ["neon"] and .reviewer == "neon" and (.notes | any(test("neon is provisional")))'
   jqt "no builder → a structured stop, not a jq error" "$(roles '{"eligible":["sol"]}')" '.stop.reason | test("unknown")'
-  # carbon and neon are explicit-only: eligible changes no automatic choice, naming them does
-  ALLX='["opus","fable","sonnet","haiku","astra","sol","luna","terra","argon","carbon","neon","hydrogen","self"]'
+  # carbon are explicit-only: eligible changes no automatic choice, naming them does
+  ALLX='["opus","fable","sonnet","haiku","astra","sol","luna","terra","neon","carbon","hydrogen","self"]'
   jqt "explicit-only eligible: claude build still → sol" "$(roles '{"builder":"opus","eligible":'"$ALLX"'}')" '.critics == ["sol"] and .reviewer == "sol"'
-  jqt "explicit-only eligible: claude build, hs still → astra + argon" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$ALLX"'}')" '.critics == ["astra","argon"]'
-  jqt "explicit-only eligible: openai build, hs still → opus + argon" "$(roles '{"builder":"sol","high_stakes":true,"eligible":'"$ALLX"'}')" '.critics == ["opus","argon"]'
-  jqt "explicit-only eligible: argon out, hs → astra + hydrogen (never neon)" "$(roles '{"builder":"opus","high_stakes":true,"eligible":["opus","astra","sol","carbon","neon","hydrogen"]}')" '.critics == ["astra","hydrogen"]'
-  jqt "explicit-only eligible: only carbon/neon of google → google not counted, no second critic" "$(roles '{"builder":"opus","high_stakes":true,"eligible":["opus","astra","sol","carbon","neon"]}')" \
+  jqt "explicit-only eligible: claude build, hs still → astra + neon" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$ALLX"'}')" '.critics == ["astra","neon"]'
+  jqt "explicit-only eligible: openai build, hs still → opus + neon" "$(roles '{"builder":"sol","high_stakes":true,"eligible":'"$ALLX"'}')" '.critics == ["opus","neon"]'
+  jqt "explicit-only eligible: neon out, hs → astra + hydrogen (never carbon)" "$(roles '{"builder":"opus","high_stakes":true,"eligible":["opus","astra","sol","carbon","hydrogen"]}')" '.critics == ["astra","hydrogen"]'
+  jqt "explicit-only eligible: only carbon of google → google not counted, no second critic" "$(roles '{"builder":"opus","high_stakes":true,"eligible":["opus","astra","sol","carbon"]}')" \
     '.critics == ["astra"] and (.notes | any(test("no second critic"))) and (.notes | any(test("explicit-only")))'
-  jqt "explicit-only: sol build, eligible sol/astra/neon, no names → Astra critic, degraded, no stop" "$(roles '{"builder":"sol","eligible":["sol","astra","neon"]}')" \
+  jqt "explicit-only: sol build, eligible sol/astra/carbon, no names → Astra critic, degraded, no stop" "$(roles '{"builder":"sol","eligible":["sol","astra","carbon"]}')" \
     '.critics == ["astra"] and .reviewer == "astra" and .degraded == "openai" and .stop == null'
-  jqt "explicit-only: --reviewer=neon is the reviewer only; the critic stays Astra, degraded" "$(roles '{"builder":"sol","eligible":["sol","astra","neon"],"named_reviewer":"neon"}')" \
-    '.critics == ["astra"] and .reviewer == "neon" and .degraded == "openai" and .stop == null and (.notes | any(test("neon is provisional")))'
-  jqt "explicit-only: a policy reviewer neon likewise" "$(roles '{"builder":"sol","eligible":["sol","astra","neon"],"policy_reviewer":"neon"}')" '.critics == ["astra"] and .reviewer == "neon" and .degraded == "openai"'
-  jqt "explicit-only: --critic=neon of an openai build is accepted; it is not reused as reviewer (Astra, degraded review)" "$(roles '{"builder":"sol","eligible":["sol","astra","neon"],"named_critics":["neon"]}')" \
-    '.critics == ["neon"] and .reviewer == "astra" and .degraded == null and .stop == null and (.notes | any(test("neon is provisional"))) and (.notes | any(test("named for critique only .degraded")))'
-  jqt "explicit-only: --critic=neon with Opus available → Opus reviews, not neon" "$(roles '{"builder":"sol","eligible":["sol","opus","neon"],"named_critics":["neon"]}')" \
-    '.critics == ["neon"] and .reviewer == "opus" and .stop == null'
-  jqt "explicit-only: policy critic neon with Opus available → Opus reviews" "$(roles '{"builder":"sol","eligible":["sol","opus","neon"],"policy_critic":"neon"}')" \
-    '.critics == ["neon"] and .reviewer == "opus" and (.notes | index("critic=neon (policy)") != null)'
-  jqt "explicit-only: --critic=neon and --reviewer=neon → neon reviews" "$(roles '{"builder":"sol","eligible":["sol","opus","neon"],"named_critics":["neon"],"named_reviewer":"neon"}')" '.critics == ["neon"] and .reviewer == "neon"'
-  jqt "explicit-only: --critic=neon and policy reviewer neon → neon reviews" "$(roles '{"builder":"sol","eligible":["sol","opus","neon"],"named_critics":["neon"],"policy_reviewer":"neon"}')" '.reviewer == "neon"'
-  jqt "explicit-only: --critic=neon, no other reviewer eligible → reviewer null, said" "$(roles '{"builder":"sol","eligible":["sol","neon"],"named_critics":["neon"]}')" \
-    '.critics == ["neon"] and .reviewer == null and .stop == null and (.notes | any(test("no cross reviewer")))'
-  jqt "explicit-only: hs sol build, --critic=neon, fable budget → critics neon+fable, Fable (a selected critic) reviews" \
-    "$(roles '{"builder":"sol","high_stakes":true,"fable_budget":true,"eligible":["sol","fable","neon"],"named_critics":["neon"]}')" \
-    '.critics == ["neon","fable"] and .reviewer == "fable" and .stop == null'
+  jqt "explicit-only: --reviewer=carbon is the reviewer only; the critic stays Astra, degraded" "$(roles '{"builder":"sol","eligible":["sol","astra","carbon"],"named_reviewer":"carbon"}')" \
+    '.critics == ["astra"] and .reviewer == "carbon" and .degraded == "openai" and .stop == null and (.notes | any(test("carbon is provisional")))'
+  jqt "explicit-only: a policy reviewer carbon likewise" "$(roles '{"builder":"sol","eligible":["sol","astra","carbon"],"policy_reviewer":"carbon"}')" '.critics == ["astra"] and .reviewer == "carbon" and .degraded == "openai"'
+  jqt "explicit-only: --critic=carbon of an openai build is accepted; it is not reused as reviewer (Astra, degraded review)" "$(roles '{"builder":"sol","eligible":["sol","astra","carbon"],"named_critics":["carbon"]}')" \
+    '.critics == ["carbon"] and .reviewer == "astra" and .degraded == null and .stop == null and (.notes | any(test("carbon is provisional"))) and (.notes | any(test("named for critique only .degraded")))'
+  jqt "explicit-only: --critic=carbon with Opus available → Opus reviews, not carbon" "$(roles '{"builder":"sol","eligible":["sol","opus","carbon"],"named_critics":["carbon"]}')" \
+    '.critics == ["carbon"] and .reviewer == "opus" and .stop == null'
+  jqt "explicit-only: policy critic carbon with Opus available → Opus reviews" "$(roles '{"builder":"sol","eligible":["sol","opus","carbon"],"policy_critic":"carbon"}')" \
+    '.critics == ["carbon"] and .reviewer == "opus" and (.notes | index("critic=carbon (policy)") != null)'
+  jqt "explicit-only: --critic=carbon and --reviewer=carbon → carbon reviews" "$(roles '{"builder":"sol","eligible":["sol","opus","carbon"],"named_critics":["carbon"],"named_reviewer":"carbon"}')" '.critics == ["carbon"] and .reviewer == "carbon"'
+  jqt "explicit-only: --critic=carbon and policy reviewer carbon → carbon reviews" "$(roles '{"builder":"sol","eligible":["sol","opus","carbon"],"named_critics":["carbon"],"policy_reviewer":"carbon"}')" '.reviewer == "carbon"'
+  jqt "explicit-only: --critic=carbon, no other reviewer eligible → reviewer null, said" "$(roles '{"builder":"sol","eligible":["sol","carbon"],"named_critics":["carbon"]}')" \
+    '.critics == ["carbon"] and .reviewer == null and .stop == null and (.notes | any(test("no cross reviewer")))'
+  jqt "explicit-only: hs sol build, --critic=carbon, fable budget → critics carbon+fable, Fable (a selected critic) reviews" \
+    "$(roles '{"builder":"sol","high_stakes":true,"fable_budget":true,"eligible":["sol","fable","carbon"],"named_critics":["carbon"]}')" \
+    '.critics == ["carbon","fable"] and .reviewer == "fable" and .stop == null'
   jqt "explicit-only: same, not high stakes → the ordinary critic order (no fable in it): no reviewer, said" \
-    "$(roles '{"builder":"sol","fable_budget":true,"eligible":["sol","fable","neon"],"named_critics":["neon"]}')" \
-    '.critics == ["neon"] and .reviewer == null and .stop == null and (.notes | any(test("no cross reviewer")))'
-  jqt "explicit-only: hs, --critic=neon, Opus added second → Opus reviews" \
-    "$(roles '{"builder":"sol","high_stakes":true,"eligible":["sol","opus","neon","argon"],"named_critics":["neon"]}')" '.critics == ["neon","opus"] and .reviewer == "opus"'
+    "$(roles '{"builder":"sol","fable_budget":true,"eligible":["sol","fable","carbon"],"named_critics":["carbon"]}')" \
+    '.critics == ["carbon"] and .reviewer == null and .stop == null and (.notes | any(test("no cross reviewer")))'
+  jqt "explicit-only: hs, --critic=carbon, Opus added second → Opus reviews" \
+    "$(roles '{"builder":"sol","high_stakes":true,"eligible":["sol","opus","carbon","neon"],"named_critics":["carbon"]}')" '.critics == ["carbon","opus"] and .reviewer == "opus"'
   jqt "explicit-only: --critic=carbon of a claude build → sol reviews" "$(roles '{"builder":"opus","named_critics":["carbon"],"eligible":'"$ALLX"'}')" '.critics == ["carbon"] and .reviewer == "sol"'
   jqt "explicit-only: a policy critic carbon counts for the critic choice" "$(roles '{"builder":"sol","eligible":["sol","astra","carbon"],"policy_critic":"carbon"}')" '.critics == ["carbon"] and .degraded == null'
   jqt "explicit-only: --critic=carbon of a claude build" "$(roles '{"builder":"opus","named_critics":["carbon"],"eligible":'"$ALLX"'}')" '.critics == ["carbon"] and .stop == null'
-  jqt "explicit-only: a neon build counts as google (named by --model) → sol" "$(roles '{"builder":"neon","eligible":["neon","sol","astra"]}')" '.critics == ["sol"] and .degraded == null'
-  jqt "explicit-only: neon build, google only → argon (degraded)" "$(roles '{"builder":"neon","eligible":["neon","argon"]}')" '.critics == ["argon"] and .degraded == "google"'
-  jqt "explicit-only: --critic=neon of a google build → stop (family rule)" "$(roles '{"builder":"hydrogen","named_critics":["neon"],"eligible":'"$ALLX"'}')" '.stop.reason | test("shares the builder")'
+  jqt "explicit-only: a carbon build counts as google (named by --model) → sol" "$(roles '{"builder":"carbon","eligible":["carbon","sol","astra"]}')" '.critics == ["sol"] and .degraded == null'
+  jqt "explicit-only: carbon build, google only → neon (degraded)" "$(roles '{"builder":"carbon","eligible":["carbon","neon"]}')" '.critics == ["neon"] and .degraded == "google"'
+  jqt "explicit-only: --critic=carbon of a google build → stop (family rule)" "$(roles '{"builder":"hydrogen","named_critics":["carbon"],"eligible":'"$ALLX"'}')" '.stop.reason | test("shares the builder")'
   jqt "named reviewer from the builder family → stop" "$(roles '{"builder":"sol","named_reviewer":"astra","eligible":'"$ALLX"'}')" '.stop.reason | test("named reviewer astra shares")'
   jqt "named reviewer not available → stop" "$(roles '{"builder":"sol","named_reviewer":"carbon","eligible":["sol","opus"]}')" '.stop.reason | test("not available")'
-  jqt "named reviewer beats the policy reviewer" "$(roles '{"builder":"opus","named_reviewer":"argon","policy_reviewer":"hydrogen","eligible":'"$ALLX"'}')" '.critics == ["sol"] and .reviewer == "argon"'
-  jqt "arbiter: carbon/neon eligible change nothing → argon" "$("$B/maestro-roles" --arbiter <<<'{"builder":"opus","critics_with_findings":["sol"],"eligible":'"$ALLX"'}')" '.arbiter == "argon"'
-  jqt "arbiter: argon and hydrogen out, only neon left in google → no google arbiter" "$("$B/maestro-roles" --arbiter <<<'{"builder":"opus","critics_with_findings":["sol"],"eligible":["opus","sol","neon","carbon"]}')" '.arbiter == null and .stop != null'
-  jqt "row 6: carbon/neon never chosen" "$("$B/maestro-roles" --row6 <<<'{"eligible":["neon","carbon"]}')" 'has("implementer") and .implementer == null and .stop.row == 2'
+  jqt "named reviewer beats the policy reviewer" "$(roles '{"builder":"opus","named_reviewer":"neon","policy_reviewer":"hydrogen","eligible":'"$ALLX"'}')" '.critics == ["sol"] and .reviewer == "neon"'
+  jqt "arbiter: carbon eligible change nothing → neon" "$("$B/maestro-roles" --arbiter <<<'{"builder":"opus","critics_with_findings":["sol"],"eligible":'"$ALLX"'}')" '.arbiter == "neon"'
+  jqt "arbiter: neon and hydrogen out, only carbon left in google → no google arbiter" "$("$B/maestro-roles" --arbiter <<<'{"builder":"opus","critics_with_findings":["sol"],"eligible":["opus","sol","carbon","carbon"]}')" '.arbiter == null and .stop != null'
+  jqt "row 6: carbon never chosen" "$("$B/maestro-roles" --row6 <<<'{"eligible":["carbon","carbon"]}')" 'has("implementer") and .implementer == null and .stop.row == 2'
   # the arbiter at the critique cap (docs/briefs.md, "Arbiter at the cap")
   arb() { "$B/maestro-roles" --arbiter <<<"$1"; }
-  jqt "arbiter: claude builder, openai critic → argon" "$(arb '{"builder":"opus","drafter":null,"high_stakes":false,"critics_with_findings":["sol"],"eligible":'"$ALL"'}')" \
-    '.arbiter == "argon" and .stop == null and (.reason | test("third family google")) and (.reason | test("provisional"))'
-  jqt "arbiter: argon not eligible → hydrogen" "$(arb '{"builder":"opus","critics_with_findings":["sol"],"eligible":'"$NOARGON"'}')" '.arbiter == "hydrogen" and .stop == null'
+  jqt "arbiter: claude builder, openai critic → neon" "$(arb '{"builder":"opus","drafter":null,"high_stakes":false,"critics_with_findings":["sol"],"eligible":'"$ALL"'}')" \
+    '.arbiter == "neon" and .stop == null and (.reason | test("third family google")) and (.reason | test("provisional"))'
+  jqt "arbiter: neon not eligible → hydrogen" "$(arb '{"builder":"opus","critics_with_findings":["sol"],"eligible":'"$NOARGON"'}')" '.arbiter == "hydrogen" and .stop == null'
   jqt "arbiter: google out → null + stop" "$(arb '{"builder":"opus","critics_with_findings":["sol"],"eligible":["opus","fable","sonnet","haiku","astra","sol","luna","terra","self"]}')" \
     '.arbiter == null and (.stop.reason | test("no eligible third family")) and .reason == .stop.reason'
   jqt "arbiter: cascade drafter family excluded → null + stop" "$(arb '{"builder":"opus","drafter":"hydrogen","critics_with_findings":["sol"],"eligible":'"$ALL"'}')" \
     '.arbiter == null and (.stop.reason | test("drafter google"))'
-  jqt "arbiter: drafter of the builder family changes nothing" "$(arb '{"builder":"sol","drafter":"luna","critics_with_findings":["argon"],"eligible":'"$ALL"'}')" '.arbiter == "opus"'
+  jqt "arbiter: drafter of the builder family changes nothing" "$(arb '{"builder":"sol","drafter":"luna","critics_with_findings":["neon"],"eligible":'"$ALL"'}')" '.arbiter == "opus"'
   jqt "arbiter: high stakes → stop" "$(arb '{"builder":"opus","high_stakes":true,"critics_with_findings":["sol"],"eligible":'"$ALL"'}')" '.arbiter == null and (.stop.reason | test("high stakes"))'
-  jqt "arbiter: two critic families with findings, both cross-family → no third, stop" "$(arb '{"builder":"opus","critics_with_findings":["sol","argon"],"eligible":'"$ALL"'}')" '.arbiter == null and .stop != null'
-  jqt "arbiter: two critic families with findings (one the builder family) → the third" "$(arb '{"builder":"sonnet","critics_with_findings":["fable","sol"],"eligible":'"$ALL"'}')" '.arbiter == "argon"'
-  jqt "arbiter: two critics of one family → the third" "$(arb '{"builder":"opus","critics_with_findings":["sol","astra"],"eligible":'"$ALL"'}')" '.arbiter == "argon"'
+  jqt "arbiter: two critic families with findings, both cross-family → no third, stop" "$(arb '{"builder":"opus","critics_with_findings":["sol","neon"],"eligible":'"$ALL"'}')" '.arbiter == null and .stop != null'
+  jqt "arbiter: two critic families with findings (one the builder family) → the third" "$(arb '{"builder":"sonnet","critics_with_findings":["fable","sol"],"eligible":'"$ALL"'}')" '.arbiter == "neon"'
+  jqt "arbiter: two critics of one family → the third" "$(arb '{"builder":"opus","critics_with_findings":["sol","astra"],"eligible":'"$ALL"'}')" '.arbiter == "neon"'
   jqt "arbiter: openai builder, google critic → opus" "$(arb '{"builder":"sol","critics_with_findings":["hydrogen"],"eligible":'"$ALL"'}')" '.arbiter == "opus"'
   jqt "arbiter: google builder, openai critic, opus not eligible → fable" "$(arb '{"builder":"hydrogen","critics_with_findings":["sol"],"eligible":["hydrogen","sol","fable","sonnet","haiku"]}')" '.arbiter == "fable"'
-  jqt "arbiter: claude builder, google critic, sol not eligible → astra" "$(arb '{"builder":"opus","critics_with_findings":["argon"],"eligible":["opus","argon","astra","luna"]}')" '.arbiter == "astra"'
-  jqt "arbiter: only luna, terra, haiku left → null (not in the order)" "$(arb '{"builder":"opus","critics_with_findings":["argon"],"eligible":["opus","argon","luna","terra"]}')" '.arbiter == null and .stop != null'
-  jqt "arbiter: self builder uses the director family" "$(arb '{"builder":"self","director_family":"claude","critics_with_findings":["argon"],"eligible":'"$ALL"'}')" '.arbiter == "sol"'
-  jqt "arbiter: self with unknown family → stop, not a jq error" "$(arb '{"builder":"self","critics_with_findings":["argon"],"eligible":'"$ALL"'}')" '.arbiter == null and (.stop.reason | test("unknown"))'
+  jqt "arbiter: claude builder, google critic, sol not eligible → astra" "$(arb '{"builder":"opus","critics_with_findings":["neon"],"eligible":["opus","neon","astra","luna"]}')" '.arbiter == "astra"'
+  jqt "arbiter: only luna, terra, haiku left → null (not in the order)" "$(arb '{"builder":"opus","critics_with_findings":["neon"],"eligible":["opus","neon","luna","terra"]}')" '.arbiter == null and .stop != null'
+  jqt "arbiter: self builder uses the director family" "$(arb '{"builder":"self","director_family":"claude","critics_with_findings":["neon"],"eligible":'"$ALL"'}')" '.arbiter == "sol"'
+  jqt "arbiter: self with unknown family → stop, not a jq error" "$(arb '{"builder":"self","critics_with_findings":["neon"],"eligible":'"$ALL"'}')" '.arbiter == null and (.stop.reason | test("unknown"))'
   jqt "arbiter: no critic with findings → stop" "$(arb '{"builder":"opus","critics_with_findings":[],"eligible":'"$ALL"'}')" '.arbiter == null and .stop != null'
   jqt "arbiter: every slot in the order belongs to its family in slots.json" \
-    "$(jq -c '[.sol.family, .astra.family, .argon.family, .hydrogen.family, .opus.family, .fable.family, .sonnet.family]' "$B/slots.json")" \
+    "$(jq -c '[.sol.family, .astra.family, .neon.family, .hydrogen.family, .opus.family, .fable.family, .sonnet.family]' "$B/slots.json")" \
     '. == ["openai","openai","google","google","claude","claude","claude"]'
-  jqt "slots.json: carbon and neon are google, agy-only, provisional and explicit-only; nothing else is explicit-only" \
+  jqt "slots.json: carbon is google, agy-only, provisional and explicit-only; nothing else is explicit-only" \
     "$(jq -c 'del(._comment) | [to_entries[] | select(.value.explicit_only) | {k: .key, f: .value.family, t: .value.transports, p: .value.provisional}]' "$B/slots.json")" \
-    '. == [{"k":"carbon","f":"google","t":["agy"],"p":true},{"k":"neon","f":"google","t":["agy"],"p":true}]'
+    '. == [{"k":"carbon","f":"google","t":["agy"],"p":true}]'
   jqt "transports: no slot and no order → halt, not a jq error" "$("$B/maestro-roles" --transports <<<'{"available":{}}')" '.action == "halt"'
   jqt "transports: the order comes from slots.json" "$("$B/maestro-roles" --transports <<<'{"slot":"fable","available":{"native":false,"api":true}}')" '.transport == "api"'
   r6() { "$B/maestro-roles" --row6 <<<"$1"; }
@@ -725,44 +732,44 @@ if group T7 "role resolution"; then
   # the advisor (SKILL.md, "Advisor"): optional, never a gate, moves no critic or reviewer
   jqt "advisor: off without advisor_on (advisor null, no notes)" "$(roles '{"builder":"opus","eligible":'"$ALL"',"named_advisor":"astra"}')" '.advisor == null and .notes == []'
   jqt "advisor: auto, claude build → sol (the critic order)" "$(roles '{"builder":"opus","eligible":'"$ALL"',"advisor_on":true}')" '.advisor == "sol" and .critics == ["sol"] and .reviewer == "sol" and .notes == []'
-  jqt "advisor: auto, claude build, high stakes → astra" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$ALL"',"advisor_on":true}')" '.advisor == "astra" and .critics == ["astra","argon"]'
+  jqt "advisor: auto, claude build, high stakes → astra" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$ALL"',"advisor_on":true}')" '.advisor == "astra" and .critics == ["astra","neon"]'
   jqt "advisor: auto, openai build → opus" "$(roles '{"builder":"sol","eligible":'"$ALL"',"advisor_on":true}')" '.advisor == "opus"'
   jqt "advisor: auto, google build, high stakes → astra" "$(roles '{"builder":"hydrogen","high_stakes":true,"eligible":'"$ALL"',"advisor_on":true}')" '.advisor == "astra"'
-  jqt "advisor: review on → avoids the reviewer family when it can (claude build: argon, reviewer sol)" \
-    "$(roles '{"builder":"opus","eligible":'"$ALL"',"advisor_on":true,"review_active":true}')" '.advisor == "argon" and .reviewer == "sol" and .critics == ["sol"] and (.notes | any(test("argon is provisional")))'
-  jqt "advisor: review on, high stakes → argon (reviewer astra)" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$ALL"',"advisor_on":true,"review_active":true}')" '.advisor == "argon" and .reviewer == "astra"'
+  jqt "advisor: review on → avoids the reviewer family when it can (claude build: neon, reviewer sol)" \
+    "$(roles '{"builder":"opus","eligible":'"$ALL"',"advisor_on":true,"review_active":true}')" '.advisor == "neon" and .reviewer == "sol" and .critics == ["sol"] and (.notes | any(test("neon is provisional")))'
+  jqt "advisor: review on, high stakes → neon (reviewer astra)" "$(roles '{"builder":"opus","high_stakes":true,"eligible":'"$ALL"',"advisor_on":true,"review_active":true}')" '.advisor == "neon" and .reviewer == "astra"'
   jqt "advisor: review on, only the reviewer's family left → that slot, both notes" \
     "$(roles '{"builder":"opus","eligible":["opus","sol"],"advisor_on":true,"review_active":true}')" \
     '.advisor == "sol" and .reviewer == "sol" and (.notes | index("advisor and reviewer share a family") != null) and (.notes | index("reviewer anchored: the advisor shaped the build") != null)'
   jqt "advisor: review off → no reviewer-based avoidance and no anchoring note" \
-    "$(roles '{"builder":"opus","eligible":["opus","sol","argon"],"advisor_on":true}')" '.advisor == "sol" and .reviewer == "sol" and .notes == []'
+    "$(roles '{"builder":"opus","eligible":["opus","sol","neon"],"advisor_on":true}')" '.advisor == "sol" and .reviewer == "sol" and .notes == []'
   jqt "advisor: one family (degraded) → no advisor, said, critique unchanged" "$(roles '{"builder":"opus","eligible":["opus","fable","sonnet"],"advisor_on":true}')" \
     '.advisor == null and .critics == ["fable"] and .degraded == "claude" and .stop == null and (.notes | index("no advisor: only the builder'"'"'s family is eligible") != null)'
   jqt "advisor: named, the builder's family → allowed, noted" "$(roles '{"builder":"opus","eligible":'"$ALL"',"advisor_on":true,"named_advisor":"sonnet"}')" \
     '.advisor == "sonnet" and .critics == ["sol"] and .reviewer == "sol" and (.notes | any(test("advisor shares the builder.s family \\(named\\)")))'
-  jqt "advisor: named explicit-only neon → the advisor only: no google critic, not the reviewer" \
-    "$(roles '{"builder":"opus","high_stakes":true,"eligible":["opus","astra","sol","carbon","neon"],"advisor_on":true,"named_advisor":"neon"}')" \
-    '.advisor == "neon" and .critics == ["astra"] and .reviewer == "astra" and (.notes | any(test("no second critic"))) and (.notes | any(test("neon is provisional")))'
+  jqt "advisor: named explicit-only carbon → the advisor only: no google critic, not the reviewer" \
+    "$(roles '{"builder":"opus","high_stakes":true,"eligible":["opus","astra","sol","carbon"],"advisor_on":true,"named_advisor":"carbon"}')" \
+    '.advisor == "carbon" and .critics == ["astra"] and .reviewer == "astra" and (.notes | any(test("no second critic"))) and (.notes | any(test("carbon is provisional")))'
   jqt "advisor: a denied but available slot named as advisor is never a critic or reviewer" \
-    "$(roles '{"builder":"opus","eligible":["opus","astra","argon"],"advisor_eligible":["opus","astra","argon","sol"],"available":["opus","astra","argon","sol"],"advisor_on":true,"named_advisor":"sol"}')" \
+    "$(roles '{"builder":"opus","eligible":["opus","astra","neon"],"advisor_eligible":["opus","astra","neon","sol"],"available":["opus","astra","neon","sol"],"advisor_on":true,"named_advisor":"sol"}')" \
     '.advisor == "sol" and .critics == ["astra"] and .reviewer == "astra" and .stop == null'
   jqt "advisor: a denied slot named as advisor with no available transport → stop (a flag never beats unavailability)" \
-    "$(roles '{"builder":"opus","eligible":["opus","astra","argon"],"advisor_eligible":["opus","astra","argon","sol"],"available":["opus","astra","argon"],"advisor_on":true,"named_advisor":"sol"}')" \
+    "$(roles '{"builder":"opus","eligible":["opus","astra","neon"],"advisor_eligible":["opus","astra","neon","sol"],"available":["opus","astra","neon"],"advisor_on":true,"named_advisor":"sol"}')" \
     '.advisor == null and (.stop.reason | test("named advisor sol is not available this run .policy denies it and no transport of it is available."))'
   jqt "advisor: advisor_eligible without available → a slot outside eligible is not taken" \
     "$(roles '{"builder":"opus","eligible":["opus","astra"],"advisor_eligible":["opus","astra","sol"],"advisor_on":true,"named_advisor":"sol"}')" '.advisor == null and .stop != null'
   jqt "advisor: a policy advisor outside eligible is not taken even if available (policy never beats its own deny)" \
     "$(roles '{"builder":"opus","eligible":["opus","astra"],"advisor_eligible":["opus","astra","sol"],"available":["opus","astra","sol"],"advisor_on":true,"policy_advisor":"sol"}')" \
     '.advisor == "astra" and (.notes | index("policy advisor sol is not available: auto") != null)'
-  jqt "advisor: named, not available → stop, advisor null" "$(roles '{"builder":"opus","eligible":["opus","sol"],"advisor_on":true,"named_advisor":"argon"}')" \
-    '.advisor == null and (.stop.reason | test("named advisor argon is not available"))'
+  jqt "advisor: named, not available → stop, advisor null" "$(roles '{"builder":"opus","eligible":["opus","sol"],"advisor_on":true,"named_advisor":"neon"}')" \
+    '.advisor == null and (.stop.reason | test("named advisor neon is not available"))'
   jqt "advisor: every stop carries advisor null" "$(roles '{"builder":"opus","named_critics":["sonnet"],"eligible":'"$ALL"',"advisor_on":true}')" '.stop != null and has("advisor") and .advisor == null'
   jqt "advisor: a policy advisor, eligible → used, marked (policy)" "$(roles '{"builder":"opus","eligible":'"$ALL"',"advisor_on":true,"policy_advisor":"hydrogen"}')" \
     '.advisor == "hydrogen" and (.notes | index("advisor=hydrogen (policy)") != null) and .critics == ["sol"]'
   jqt "advisor: a policy advisor of the builder's family → allowed, noted" "$(roles '{"builder":"opus","eligible":'"$ALL"',"advisor_on":true,"policy_advisor":"fable"}')" \
     '.advisor == "fable" and (.notes | any(test("advisor shares the builder.s family \\(policy\\)")))'
-  jqt "advisor: a policy advisor not available → auto, with a note" "$(roles '{"builder":"opus","eligible":["opus","sol"],"advisor_on":true,"policy_advisor":"argon"}')" \
-    '.advisor == "sol" and .stop == null and (.notes | index("policy advisor argon is not available: auto") != null)'
+  jqt "advisor: a policy advisor not available → auto, with a note" "$(roles '{"builder":"opus","eligible":["opus","sol"],"advisor_on":true,"policy_advisor":"neon"}')" \
+    '.advisor == "sol" and .stop == null and (.notes | index("policy advisor neon is not available: auto") != null)'
   jqt "advisor: the named advisor beats the policy one" "$(roles '{"builder":"opus","eligible":'"$ALL"',"advisor_on":true,"policy_advisor":"hydrogen","named_advisor":"astra"}')" '.advisor == "astra"'
   jqt "advisor: builder self → off, noted" "$(roles '{"builder":"self","director_family":"claude","director_line":"opus","eligible":["self","sol"],"advisor_on":true,"named_advisor":"sol"}')" \
     '.advisor == null and .critics == ["sol"] and (.notes | index("advisor off: the director builds") != null)'
@@ -776,8 +783,8 @@ if group T7 "role resolution"; then
     "$(roles '{"builder":"sol","eligible":["sol","astra"],"advisor_on":true}')" '.advisor == null and .stop == null and (.notes | any(test("^no advisor")))'
   jqt "advisor: swap, a named advisor now of the builder's family stays, noted" "$(roles '{"builder":"astra","eligible":'"$ALL"',"advisor_on":true,"named_advisor":"sol"}')" \
     '.advisor == "sol" and (.notes | any(test("shares the builder")))'
-  jqt "advisor: explicit-only carbon and neon are never chosen automatically" \
-    "$(roles '{"builder":"sol","eligible":["sol","astra","carbon","neon"],"advisor_on":true}')" '.advisor == null and .critics == ["astra"] and (.notes | any(test("^no advisor")))'
+  jqt "advisor: explicit-only carbon are never chosen automatically" \
+    "$(roles '{"builder":"sol","eligible":["sol","astra","carbon"],"advisor_on":true}')" '.advisor == null and .critics == ["astra"] and (.notes | any(test("^no advisor")))'
   jqt "transports: haiku with api fallback → api after native" \
     "$(tr_ '{"slot":"haiku","order":["native","api"],"available":{"native":false,"api":true}}')" '.action == "use" and .transport == "api"'
 fi
@@ -1110,7 +1117,7 @@ if group T9 "audit and .maestro fingerprint"; then
   eq "… after the last record's last line, before its comments" "       worktree: \"\", baseline: \"\", fingerprint: \"\"}|    $want|# rollout_offset" \
     "$(grep -B1 -A1 -F -- "$want" "$CP" | sed '3s/^ *\(# rollout_offset\).*/\1/' | paste -sd'|')"
   S add-session agy "$rec" >/dev/null
-  eq "add-session into an inline list: it becomes a block list" "  agy:|    - {id: b538f8bb-9a0e-4978-bc3d-988ccef298eb, role: critic, slug: gemini-4-argon-medium, job: …}|    $want" \
+  eq "add-session into an inline list: it becomes a block list" "  agy:|    - {id: b538f8bb-9a0e-4978-bc3d-988ccef298eb, role: critic, slug: gemini-4-neon-medium, job: …}|    $want" \
     "$(grep -A2 '^  agy:' "$CP" | paste -sd'|')"
   S add-session claude "$rec" >/dev/null; S add-session claude '{"id":"02c0"}' >/dev/null
   eq "add-session into an empty [] list, the key's comment kept; a second one follows" \
@@ -1526,8 +1533,8 @@ fi
 # =============================================================================================
 if group T15 "flags"; then
   fl() { "$B/maestro-flags" "$@"; }
-  jqt "flags anywhere, task text kept in order" "$(fl "add --model=opus@agy a thing --critic=sol,argon --rounds=3")" \
-    '.task == "add a thing" and .flags.model == {slot: "opus", transport: "agy"} and (.flags.critics | map(.slot)) == ["sol","argon"] and .flags.rounds == 3 and .errors == []'
+  jqt "flags anywhere, task text kept in order" "$(fl "add --model=opus@agy a thing --critic=sol,neon --rounds=3")" \
+    '.task == "add a thing" and .flags.model == {slot: "opus", transport: "agy"} and (.flags.critics | map(.slot)) == ["sol","neon"] and .flags.rounds == 3 and .errors == []'
   jqt "a multi-line argument string keeps every line" "$(fl $'build a page\nwith OAuth --model=sol')" '.task == "build a page with OAuth" and .flags.model.slot == "sol"'
   jqt "a lone -- ends the flags: --words after it are task text" "$(fl "--model=opus -- add a --verbose option")" '.task == "add a --verbose option" and .flags.model.slot == "opus" and .errors == []'
   jqt "a near-miss flag gets a did-you-mean" "$(fl "--modle=opus x")" '.errors == ["unknown flag --modle=opus (did you mean --model?)"]'
@@ -1563,7 +1570,7 @@ if group T15 "flags"; then
   # --advisor
   jqt "--advisor bare → auto, one checkpoint left to policy" "$(fl --advisor t)" '.flags.advisor == "auto" and .flags.advisor_checkpoints == null and .errors == []'
   jqt "--advisor=astra" "$(fl --advisor=astra t)" '.flags.advisor == {slot: "astra", transport: null}'
-  jqt "--advisor=neon (explicit-only, named)" "$(fl --advisor=neon t)" '.flags.advisor == {slot: "neon", transport: null} and .errors == []'
+  jqt "--advisor=carbon (explicit-only, named)" "$(fl --advisor=carbon t)" '.flags.advisor == {slot: "carbon", transport: null} and .errors == []'
   jqt "--advisor=astra@codex --advisor-checkpoints=2" "$(fl --advisor=astra@codex --advisor-checkpoints=2 t)" '.flags.advisor == {slot: "astra", transport: "codex"} and .flags.advisor_checkpoints == 2 and .errors == []'
   jqt "no --advisor → advisor and advisor_checkpoints null" "$(fl t)" '.flags.advisor == null and .flags.advisor_checkpoints == null'
   jqt "--sdk --advisor (auto, no transport) is legal" "$(fl --sdk --advisor t)" '.errors == []'
@@ -1675,7 +1682,7 @@ if group T18 "policy"; then
     '.effective.pin == {opus: {native: "claude-opus-5-5"}, sol: {codex: "gpt-6.1-sol"}} and .sources["pin.sol"] == "repo" and .sources["pin.opus"] == "user"'
   jqt "policy: api per key" "$out" '.effective.api == {fallback: true, max_usd_per_run: 7.5} and .sources["api.fallback"] == "user" and .sources["api.max_usd_per_run"] == "repo"'
   jqt "policy: files are reported, no stops" "$out" '.files == {repo: "'"$PD"'/repo.toml", user: "'"$PD"'/user.toml"} and .stops == []'
-  fl="$("$B/maestro-flags" "--model=opus@agy --rounds=4 --critic=argon --critic=astra --reviewer=terra do it" 2>/dev/null)"
+  fl="$("$B/maestro-flags" "--model=opus@agy --rounds=4 --critic=neon --critic=astra --reviewer=terra do it" 2>/dev/null)"
   out="$(pol --flags "$(jq -c .flags <<<"$fl")")"
   jqt "policy: flags beat both files" "$out" \
     '.effective.implementer == "opus" and .effective.critique_rounds == 4 and .effective.reviewer == "terra"
@@ -1735,11 +1742,11 @@ if group T18 "policy"; then
   prepo 'deny = ["luna"]' 'implementer = "self"' '[families]' 'claude = false'
   jqt "policy: a denied default drafter is no stop; self survives families.claude off; false reads as off" "$(pol)" \
     '.stops == [] and .effective.families.claude == "off" and .effective.implementer == "self"'
-  prepo 'critic = "argon"' '[families]' 'google = "off"'
-  jqt "policy: an ineligible critic preference is dropped with a warning" "$(pol)" '.stops == [] and (.warnings | any(test("policy critic argon dropped: families.google is off")))'
+  prepo 'critic = "neon"' '[families]' 'google = "off"'
+  jqt "policy: an ineligible critic preference is dropped with a warning" "$(pol)" '.stops == [] and (.warnings | any(test("policy critic neon dropped: families.google is off")))'
   jqt "policy: --model and --critic beat a family switch, with a warning" \
-    "$(pol --flags '{"model":{"slot":"hydrogen","transport":null},"critics":[{"slot":"argon","transport":null}]}')" \
-    '(.warnings | any(test("^--model=hydrogen: families.google is off"))) and (.warnings | any(test("^--critic=argon: families.google is off"))) and .stops == []'
+    "$(pol --flags '{"model":{"slot":"hydrogen","transport":null},"critics":[{"slot":"neon","transport":null}]}')" \
+    '(.warnings | any(test("^--model=hydrogen: families.google is off"))) and (.warnings | any(test("^--critic=neon: families.google is off"))) and .stops == []'
   puser 'implementer = "gpt-5"' 'critique_rounds = 12'
   prepo 'implementer = "sol"' 'critique_rounds = 3'
   jqt "policy: precedence first — a losing value is not validated" "$(pol)" '.stops == [] and .effective.implementer == "sol"'
@@ -1789,29 +1796,29 @@ if group T18 "policy"; then
 
   # roles-input: what the policy contributes to maestro-roles
   ri() { "$B/maestro-policy" roles-input --repo "$PD/repo.toml" --user "$PD/user.toml" "$@"; }
-  prepo 'deny = ["fable", "haiku"]' 'critic = "opus"' 'reviewer = "argon"' '[families]' 'google = "off"' '[transports]' 'deny = ["opus@agy", "sonnet@api", "sonnet@agy"]'
+  prepo 'deny = ["fable", "haiku"]' 'critic = "opus"' 'reviewer = "neon"' '[families]' 'google = "off"' '[transports]' 'deny = ["opus@agy", "sonnet@api", "sonnet@agy"]'
   out="$(ri)"
   jqt "roles-input: critic, reviewer (an ineligible one dropped), the exclusion filter" "$out" \
     '.policy_critic == "opus" and .policy_reviewer == null and .named_critics == [] and .named_reviewer == null
-     and .exclude == {slots: ["fable","haiku","argon","carbon","neon","hydrogen"], denied: ["fable","haiku"], families_off: ["google"], kept_by_flag: [], advisor_kept: []}
+     and .exclude == {slots: ["fable","haiku","carbon","neon","hydrogen"], denied: ["fable","haiku"], families_off: ["google"], kept_by_flag: [], advisor_kept: []}
      and .explicit_only == []
      and .transports_denied == {opus: ["agy"], sonnet: ["api","agy"]} and .fable_budget == false and .stops == []
-     and (.warnings | any(test("policy reviewer argon dropped"))) and (.unmapped | any(test("^fable_budget")))'
+     and (.warnings | any(test("policy reviewer neon dropped"))) and (.unmapped | any(test("^fable_budget")))'
   out="$(ri --flags '{"model":{"slot":"fable","transport":null},"critics":[{"slot":"sol","transport":null},{"slot":"haiku","transport":null}],"reviewer":{"slot":"sol","transport":null}}')"
   jqt "roles-input: flag-named slots stay eligible; named critics replace the policy critic" "$out" \
     '.policy_critic == null and .named_critics == ["sol","haiku"] and .named_reviewer == "sol"
-     and .exclude.slots == ["argon","carbon","neon","hydrogen"] and .exclude.kept_by_flag == ["fable","haiku"] and (has("fable_budget") | not)'
+     and .exclude.slots == ["carbon","neon","hydrogen"] and .exclude.kept_by_flag == ["fable","haiku"] and (has("fable_budget") | not)'
   # …and maestro-roles takes it: the policy critic wins over the table's first choice
-  rin="$(jq -c '{builder: "sol", eligible: (["opus","sonnet","fable","sol","astra","argon","hydrogen"] - .exclude.slots), policy_critic, policy_reviewer, named_critics}' <<<"$(ri)")"
+  rin="$(jq -c '{builder: "sol", eligible: (["opus","sonnet","fable","sol","astra","neon","hydrogen"] - .exclude.slots), policy_critic, policy_reviewer, named_critics}' <<<"$(ri)")"
   jqt "roles-input → maestro-roles" "$("$B/maestro-roles" <<<"$rin")" '.critics == ["opus"] and .stop == null and (.notes | index("critic=opus (policy)") != null)'
-  prepo 'reviewer = "neon"'
+  prepo 'reviewer = "carbon"'
   out="$(ri)"
-  jqt "roles-input: a policy reviewer neon is passed on; carbon and neon stay eligible as explicit-only" "$out" \
-    '.policy_reviewer == "neon" and .explicit_only == ["carbon","neon"] and (.exclude.slots | index("neon")) == null and .stops == []'
-  rin="$(jq -c '{builder: "sol", eligible: (["sol","astra","carbon","neon"] - .exclude.slots), policy_critic, policy_reviewer, named_critics, named_reviewer}' <<<"$out")"
-  jqt "roles-input → maestro-roles: reviewer neon, critic still Astra (degraded)" "$("$B/maestro-roles" <<<"$rin")" '.critics == ["astra"] and .reviewer == "neon" and .degraded == "openai"'
-  out="$(ri --flags "$("$B/maestro-flags" "--critic=neon --reviewer=carbon t")")"
-  jqt "roles-input: --critic=neon and --reviewer=carbon are accepted names" "$out" '.named_critics == ["neon"] and .named_reviewer == "carbon" and .stops == []'
+  jqt "roles-input: a policy reviewer carbon is passed on; carbon stays eligible as explicit-only" "$out" \
+    '.policy_reviewer == "carbon" and .explicit_only == ["carbon"] and (.exclude.slots | index("carbon")) == null and .stops == []'
+  rin="$(jq -c '{builder: "sol", eligible: (["sol","astra","carbon"] - .exclude.slots), policy_critic, policy_reviewer, named_critics, named_reviewer}' <<<"$out")"
+  jqt "roles-input → maestro-roles: reviewer carbon, critic still Astra (degraded)" "$("$B/maestro-roles" <<<"$rin")" '.critics == ["astra"] and .reviewer == "carbon" and .degraded == "openai"'
+  out="$(ri --flags "$("$B/maestro-flags" "--critic=carbon --reviewer=carbon t")")"
+  jqt "roles-input: --critic=carbon and --reviewer=carbon are accepted names" "$out" '.named_critics == ["carbon"] and .named_reviewer == "carbon" and .stops == []'
   cd "$ROOT" || exit 2
   prepo 'cascade_drafter = "hydrogen"'; puser
   jqt "policy: bare --cascade with the policy drafter as implementer → stop" \
@@ -1829,8 +1836,8 @@ if group T18 "policy"; then
      and .sources.advisor == "repo" and .sources.advisor_checkpoints == "repo" and .sources["effort.advise"] == "repo" and .stops == []'
   prepo
   jqt "policy: … from the user file where the repo is silent" "$(pol)" '.effective.advisor == "opus" and .effective.advisor_checkpoints == 3 and .effective.effort.advise == "low" and .sources.advisor == "user"'
-  jqt "policy: --advisor=<slot> and --advisor-checkpoints beat both files" "$(pol --flags "$("$B/maestro-flags" "--advisor=argon --advisor-checkpoints=1 t")")" \
-    '.effective.advisor == "argon" and .effective.advisor_checkpoints == 1 and .sources.advisor == "flags" and .sources.advisor_checkpoints == "flags"'
+  jqt "policy: --advisor=<slot> and --advisor-checkpoints beat both files" "$(pol --flags "$("$B/maestro-flags" "--advisor=neon --advisor-checkpoints=1 t")")" \
+    '.effective.advisor == "neon" and .effective.advisor_checkpoints == 1 and .sources.advisor == "flags" and .sources.advisor_checkpoints == "flags"'
   jqt "policy: a bare --advisor keeps the policy advisor" "$(pol --flags "$("$B/maestro-flags" "--advisor t")")" '.effective.advisor == "opus" and .sources.advisor == "user"'
   out="$(ri)"
   jqt "roles-input: a policy advisor alone enables nothing (advisor_on false)" "$out" '.advisor_on == false and .policy_advisor == "opus" and .named_advisor == null'
@@ -1839,7 +1846,7 @@ if group T18 "policy"; then
   out="$(ri --flags "$("$B/maestro-flags" "--advisor t")")"
   jqt "roles-input: bare --advisor → advisor_on, the policy advisor passed on" "$out" '.advisor_on == true and .policy_advisor == "opus" and .named_advisor == null'
   jqt "roles-input → maestro-roles: the policy advisor is used, marked (policy)" \
-    "$("$B/maestro-roles" <<<"$(jq -c '{builder: "sol", eligible: ["sol","opus","argon"], advisor_on, named_advisor, policy_advisor}' <<<"$out")")" \
+    "$("$B/maestro-roles" <<<"$(jq -c '{builder: "sol", eligible: ["sol","opus","neon"], advisor_on, named_advisor, policy_advisor}' <<<"$out")")" \
     '.advisor == "opus" and (.notes | index("advisor=opus (policy)") != null)'
   puser 'advisor = "sol"' 'deny = ["sol"]'
   out="$(ri --flags "$("$B/maestro-flags" "--advisor t")")"
@@ -1854,28 +1861,28 @@ if group T18 "policy"; then
   noadv="$(jq -nc '{builder: "opus", eligible: ["opus","astra"]}' | "$B/maestro-roles")"
   jqt "roles-input → maestro-roles: denied but available sol advises; astra critiques and reviews as without it" "$(pipe '["opus","sol","astra"]')" \
     '.advisor == "sol" and .stop == null and .critics == ["astra"] and .reviewer == "astra" and .critics == '"$(jq -c .critics <<<"$noadv")"
-  jqt "roles-input → maestro-roles: denied AND unavailable sol (Codex down, no openai slot available) → stop" "$(pipe '["opus","argon"]')" \
+  jqt "roles-input → maestro-roles: denied AND unavailable sol (Codex down, no openai slot available) → stop" "$(pipe '["opus","neon"]')" \
     '.advisor == null and (.stop.reason | test("named advisor sol is not available"))'
   jqt "roles-input → maestro-roles: denied sol, Codex unavailable, astra gone too → stop, not advisor sol" "$(pipe '["opus","hydrogen"]')" '.advisor == null and .stop != null'
   # setup step 1b: the policy advisor is offered by name only when maestro-roles keeps it
   puser 'advisor = "sol"'
   out="$(ri --flags "$("$B/maestro-flags" "--advisor t")")"
-  r1b="$("$B/maestro-roles" <<<"$(jq -c '{builder: "opus", eligible: ["opus","argon"], available: ["opus","argon"], advisor_on, named_advisor, policy_advisor}' <<<"$out")")"
-  jqt "setup 1b: policy advisor sol, Codex unavailable, argon eligible → auto picks argon, noted (offer auto, not --advisor=sol)" "$r1b" \
-    '.advisor == "argon" and .stop == null and (.notes | index("policy advisor sol is not available: auto") != null)'
+  r1b="$("$B/maestro-roles" <<<"$(jq -c '{builder: "opus", eligible: ["opus","neon"], available: ["opus","neon"], advisor_on, named_advisor, policy_advisor}' <<<"$out")")"
+  jqt "setup 1b: policy advisor sol, Codex unavailable, neon eligible → auto picks neon, noted (offer auto, not --advisor=sol)" "$r1b" \
+    '.advisor == "neon" and .stop == null and (.notes | index("policy advisor sol is not available: auto") != null)'
   jqt "setup 1b: … while --advisor=sol for the same roster would halt the run" \
-    "$("$B/maestro-roles" <<<'{"builder":"opus","eligible":["opus","argon"],"available":["opus","argon"],"advisor_on":true,"named_advisor":"sol"}')" '.advisor == null and .stop != null'
+    "$("$B/maestro-roles" <<<'{"builder":"opus","eligible":["opus","neon"],"available":["opus","neon"],"advisor_on":true,"named_advisor":"sol"}')" '.advisor == null and .stop != null'
   puser 'advisor = "sol"' 'deny = ["sol"]'
   out="$(ri --flags "$("$B/maestro-flags" "--advisor t")")"
-  r1b="$("$B/maestro-roles" <<<"$(jq -c '{builder: "opus", eligible: (["opus","sol","argon"] - .exclude.slots), available: ["opus","sol","argon"], advisor_on, named_advisor, policy_advisor}' <<<"$out")")"
-  jqt "setup 1b: policy advisor sol denied by policy → dropped (warning), auto picks argon" "$out" '.policy_advisor == null and (.warnings | any(test("policy advisor sol dropped: denied")))'
-  jqt "setup 1b: … and maestro-roles gives argon, not sol" "$r1b" '.advisor == "argon" and .stop == null'
+  r1b="$("$B/maestro-roles" <<<"$(jq -c '{builder: "opus", eligible: (["opus","sol","neon"] - .exclude.slots), available: ["opus","sol","neon"], advisor_on, named_advisor, policy_advisor}' <<<"$out")")"
+  jqt "setup 1b: policy advisor sol denied by policy → dropped (warning), auto picks neon" "$out" '.policy_advisor == null and (.warnings | any(test("policy advisor sol dropped: denied")))'
+  jqt "setup 1b: … and maestro-roles gives neon, not sol" "$r1b" '.advisor == "neon" and .stop == null'
   # auto never promises a slot at step 1b: the result depends on review_active, which step 2 decides
-  s1b() { jq -c --argjson ra "$1" '{builder: "opus", eligible: (["opus","sol","astra","argon"] - .exclude.slots), available: ["opus","sol","astra","argon"],
+  s1b() { jq -c --argjson ra "$1" '{builder: "opus", eligible: (["opus","sol","astra","neon"] - .exclude.slots), available: ["opus","sol","astra","neon"],
                                     advisor_on, named_advisor, policy_advisor, review_active: $ra}' <<<"$out" | "$B/maestro-roles"; }
   jqt "setup 1b → step 2: Opus builds, sol denied, no review → auto resolves to astra" "$(s1b false)" '.advisor == "astra" and .reviewer == "astra"'
-  jqt "setup 1b → step 2: … with --review=cross (reviewer astra) → auto resolves to argon: name it only after step 2" \
-    "$(s1b true)" '.advisor == "argon" and .reviewer == "astra"'
+  jqt "setup 1b → step 2: … with --review=cross (reviewer astra) → auto resolves to neon: name it only after step 2" \
+    "$(s1b true)" '.advisor == "neon" and .reviewer == "astra"'
   jqt "setup 1b → step 2: Opus builds, astra the only cross-family slot, --review=cross → astra advises and reviews, anchored" \
     "$(jq -nc '{builder: "opus", eligible: ["opus","sonnet","astra"], available: ["opus","sonnet","astra"], advisor_on: true, review_active: true}' | "$B/maestro-roles")" \
     '.advisor == "astra" and .reviewer == "astra" and .critics == ["astra"] and .stop == null
@@ -1888,7 +1895,7 @@ if group T18 "policy"; then
   puser 'advisor = "sol"'
   out="$(ri --flags "$("$B/maestro-flags" "--advisor t")")"
   jqt "setup 1b: policy advisor sol eligible → kept, marked (policy): offer it by name" \
-    "$("$B/maestro-roles" <<<"$(jq -c '{builder: "opus", eligible: ["opus","sol","argon"], available: ["opus","sol","argon"], advisor_on, named_advisor, policy_advisor}' <<<"$out")")" \
+    "$("$B/maestro-roles" <<<"$(jq -c '{builder: "opus", eligible: ["opus","sol","neon"], available: ["opus","sol","neon"], advisor_on, named_advisor, policy_advisor}' <<<"$out")")" \
     '.advisor == "sol" and (.notes | index("advisor=sol (policy)") != null)'
   rm -f "$PD/user.toml"
   stop1 "stop: advisor_checkpoints 4" "advisor_checkpoints: 4 is outside 1–3" 'advisor_checkpoints = 4'

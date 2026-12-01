@@ -178,7 +178,7 @@ J="$REPO/.maestro/jobs/<job>"      # the job directory
 # "$J/agy.log" (this run's own log, for maestro-wait --also) and an explicit --mode (the default is
 # Auto since agy 1.5.7). Never --disable-slash-commands: it switches plan mode off (below).
 # Effort: the slug's suffix and --effort always agree; agy accepts low…max, but clamp to the
-# suffixes the model lists (Hydrogen and Neon up to xhigh, Argon, Carbon and Claude-on-agy up to
+# suffixes the model lists (Hydrogen and Neon up to xhigh, Carbon and Claude-on-agy up to
 # high; agy 1.5.16).
 #
 # critique — plan mode; the brief (paths inside $REPO, nothing quoted) in -p, opening with the
@@ -186,11 +186,11 @@ J="$REPO/.maestro/jobs/<job>"      # the job directory
 # A denied read → a new conversation with the inline variant (whole brief quoted, "no tools").
 # The verdict is the envelope's .structured_output (else JSON inside .response). Same shape for a
 # gate or a review.
-agy --model gemini-<v>-argon-medium --mode plan --effort medium --add-dir "$REPO" --output-format json \
+agy --model gemini-<v>-neon-medium --mode plan --effort medium --add-dir "$REPO" --output-format json \
   --json-schema .maestro/critique-schema.json --log-file "$J/agy.log" --print-timeout 30m \
   -p "$(cat .maestro/brief-critique.md)"
 #   slot hydrogen: --model gemini-<v>-hydrogen-medium;
-#   the explicit-only carbon / neon, when named: gemini-<v>-carbon-medium / gemini-<v>-neon-medium;
+#   the explicit-only carbon, when named: gemini-<v>-carbon-medium;
 #   Claude on agy: --model claude-opus-<v>-medium (or claude-sonnet-…); everything else identical
 
 # build — accept-edits, EDITS ONLY: one denied command cancels the whole run

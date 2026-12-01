@@ -24,7 +24,7 @@ catalog:                   # frozen at stage 0 step 5 — sticky for the run; --
   sol:    {version: "6.1", transport: codex, slug: gpt-6.1-sol, source: live}
   opus:   {version: "5.5", transport: native, slug: claude-opus-5-5, order: [native, agy, api]}
   hydrogen: {version: "4", transport: agy, slug: gemini-4-hydrogen-medium}
-  argon:  {version: "4", transport: agy, slug: gemini-4-argon-high, provisional: true}
+  neon:   {version: "4", transport: agy, slug: gemini-4-neon-high, provisional: true}
 written_at: 2026-09-06T11:02:14+02:00
 task: "CRUD screens for the tags dictionary"
 flags: "--model=sol --review=cross --cascade --rounds=2 --tests=covering"
@@ -51,7 +51,7 @@ advisor_checkpoints: {status: unused, max: 0, used: 0, skipped: 0, pending: "", 
 roster:
   implementer: {slot: sol, transport: codex, model_requested: gpt-6.1-sol, effort: medium}
   drafter:     {slot: luna, model_requested: gpt-6-luna, effort: medium}
-  critic:      {slot: argon, transport: agy, model_requested: gemini-4-argon-medium, effort: medium}
+  critic:      {slot: neon, transport: agy, model_requested: gemini-4-neon-medium, effort: medium}
   second_critic: {slot: "", model_requested: "", effort: ""}
   arbiter:     {slot: "", model_requested: "", effort: ""}   # set when the arbiter ran (docs/briefs.md)
   reviewer:    {slot: fable, transport: native, model_requested: claude-fable-5-2, effort: high}
@@ -68,7 +68,7 @@ sessions:
                          # rollout_offset = the rollout's line count before the latest resume;
                          # a parallel worker: worktree: .maestro/worktrees/<part>, baseline: <SHA of its start
                          # commit or latest maestro-integrated commit>, fingerprint as for `tree`, run inside it
-  agy:   [{id: b538f8bb-9a0e-4978-bc3d-988ccef298eb, role: critic, slug: gemini-4-argon-medium, job: …}]
+  agy:   [{id: b538f8bb-9a0e-4978-bc3d-988ccef298eb, role: critic, slug: gemini-4-neon-medium, job: …}]
   claude_cli: [{id: 7c51bcf8-…, role: build, model: claude-opus-5-5, tools: "Read,Edit,Write,Glob,Grep", job: …}]
   claude: []             # Agent-tool subagent ids, continued with SendMessage within the session;
                          # a worktree subagent as {id: …, worktree: <path>, baseline: <SHA>, fingerprint: …}

@@ -32,9 +32,10 @@
 # negative (denied): fresh < 24 hours.
 #
 # Slots and their lines: opus fable sonnet haiku (Claude: agy; native has no list),
-# astra sol luna terra (codex), hydrogen, argon, carbon, neon (agy; each its own line, so one
+# astra sol luna terra (codex), hydrogen, carbon, neon (agy; each its own line, so one
 # candidate never mixes two lines; Flash is no longer a line and stays unmatched). The orchestrator slugs
-# (gemini-pro-orchestrator, -neon, -argon) carry no version and stay unmatched.
+# (gemini-pro-orchestrator, -neon, -argon) carry no version and stay unmatched, and so does
+# Gemini 4 Argon (removed from agy on 2026-11-30; no slot since 2.5).
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/_lib.sh"
 
@@ -57,7 +58,7 @@ def classify($transport):
       (capture("^gpt-(?<v>[0-9]+(\\.[0-9]+)*)-(?<line>astra|sol|luna|terra)$") // null)
       | if . then {slot: .line, version: (.v | vparse), effort: null, rank: 0} else null end
     elif $transport == "agy" then
-      ( (capture("^gemini-(?<v>[0-9]+(\\.[0-9]+)*)-(?<line>hydrogen|argon|carbon|neon)(-(?<e>low|medium|high|xhigh|max))?$")
+      ( (capture("^gemini-(?<v>[0-9]+(\\.[0-9]+)*)-(?<line>hydrogen|carbon|neon)(-(?<e>low|medium|high|xhigh|max))?$")
           | {slot: .line, version: (.v | vparse), effort: .e, rank: 0})
         // (capture("^claude-(?<line>opus|sonnet|fable|haiku)-(?<v>[0-9]+(-[0-9]+)*)-(?<e>low|medium|high|xhigh|max)$")
           | {slot: .line, version: (.v | vparse), effort: .e, rank: 0})

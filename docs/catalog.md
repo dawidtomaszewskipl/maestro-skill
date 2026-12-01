@@ -33,18 +33,18 @@ different from a line that simply has no candidates.
 | --- | --- | --- |
 | `astra` `sol` `luna` `terra` | `^gpt-<v>-(astra\|sol\|luna\|terra)$`, `<v>` = `[0-9]+(\.[0-9]+)*` | codex |
 | `hydrogen` | `^gemini-<v>-hydrogen(-<effort>)?$` | agy |
-| `argon` | `^gemini-<v>-argon(-<effort>)?$` | agy |
+| `neon` | `^gemini-<v>-neon(-<effort>)?$` — automatic since 2.5 (explicit-only in 2.2–2.4) | agy |
 | `carbon` | `^gemini-<v>-carbon(-<effort>)?$` — explicit-only (2.2) | agy |
-| `neon` | `^gemini-<v>-neon(-<effort>)?$` — explicit-only (2.2) | agy |
 | `opus` `sonnet` | `^claude-(opus\|fable\|sonnet\|haiku)-<v>-<effort>$`, `<v>` = `[0-9]+(-[0-9]+)*` | agy (`low…high` listed) |
 
 `<effort>` is `low|medium|high|xhigh|max`; a slot's efforts are those its slugs list (Hydrogen
-and Neon `low…xhigh`, Argon and Carbon `low…high`, measured 2026-11-24), and a requested
-effort above them is clamped. Argon, Carbon and Neon are each their own line and slot — never
+and Neon `low…xhigh`, Carbon `low…high`, measured 2026-11-24), and a requested
+effort above them is clamped. Hydrogen, Carbon and Neon are each their own line and slot — never
 mixed into each other (the classifier in `bin/maestro-catalog` maps every matched Gemini line to the
-slot of its name). Gemini Flash (3.8, 4) is no line any more: its slugs stay unmatched.
-`carbon` and `neon` are `explicit_only` in `bin/slots.json`: the catalog resolves them like any
-slot, but `maestro-roles` never chooses one unless it is named (SKILL.md, "Roster"). `hydrogen` is Gemini 4 Hydrogen (announced by Google on 2026-11-12 as the upgrade
+slot of its name). Gemini Flash (3.8, 4) and Gemini 4 Argon (removed from agy on 2026-11-30) are no lines any more:
+their slugs stay unmatched.
+`carbon` is `explicit_only` in `bin/slots.json`: the catalog resolves it like any
+slot, but `maestro-roles` never chooses it unless it is named (SKILL.md, "Roster"). `hydrogen` is Gemini 4 Hydrogen (announced by Google on 2026-11-12 as the upgrade
 from Gemini 3.8 Flash); Flash was its fallback until 2.4 and is dropped. Versions decide as for any slot. The
 patterns that decide which slug may be pinned to a slot are in `bin/slots.json` (`line_re`), the
 one table of slots that `maestro-catalog` and `maestro-roles` both read.
@@ -54,7 +54,7 @@ A version is parsed into a list of integers: `gpt-6.1` → [6, 1], `gpt-7` → [
 shorter list with zeros: [5] = [5, 0]; [6, 1] > [6]; [7] > [6, 10]; [6, 10] > [6, 9]
 (`maestro-catalog compare` and fixture T2). On 2026-10-28 the live Codex catalog resolves `terra` to
 `gpt-6.1-terra` (6.1, then 5.6), probe passed (evidence: maestro run docs-20261028-0134, `1.1-terra-probe.txt`); the slot
-stays explicit-only. Integer generations (`gpt-7-sol`, `gemini-4-hydrogen`, `gemini-4-argon`, `gemini-4-carbon`, `gemini-4-neon`) are
+stays explicit-only. Integer generations (`gpt-7-sol`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`) are
 covered by the same patterns.
 
 **Excluded from automatic resolution**, listed under `transports.<t>.unmatched`: any other suffix

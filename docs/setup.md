@@ -89,10 +89,10 @@ selects:
 - **No policy `advisor`**: `auto` — "a slot of another family, chosen by `maestro-roles`, avoiding
   the reviewer's family if you choose a review" — writes a bare `--advisor`.
 - **`auto` never promises a slot.** Which slot it picks depends on `review_active`, which step 2
-  decides: with Opus building, Sol denied and Astra and Argon eligible, auto is Astra without a
-  review and Argon once `cross` makes Astra the reviewer. After step 2, run `maestro-roles` again
+  decides: with Opus building, Sol denied and Astra and Neon eligible, auto is Astra without a
+  review and Neon once `cross` makes Astra the reviewer. After step 2, run `maestro-roles` again
   with `review_active` known and **name the resolved slot** in the flag line's explanation and the
-  Assign line (`advisor=argon (auto; reviewer astra)`).
+  Assign line (`advisor=neon (auto; reviewer astra)`).
 - **Avoiding the reviewer's family is a preference**, applied only when another eligible
   cross-family slot exists. With Opus building and Astra the only eligible cross-family slot, a
   `cross` review makes Astra both the reviewer and the advisor: `maestro-roles` says so with
@@ -108,7 +108,7 @@ selects:
 
 | Question (header) | Options, recommended first | Recommended when |
 | --- | --- | --- |
-| Critic (`Krytyk`) | cross-family default · `astra` · `argon` · `hydrogen` · two critics | only families other than the builder's (both possible builders' under cascade; `maestro-roles` gives the default); `astra` + the third family for high stakes; argon is offered marked provisional. `carbon` and `neon` are never offered as a recommendation (explicit-only, unmeasured); a user who types one into "Other" gets it, marked provisional |
+| Critic (`Krytyk`) | cross-family default · `astra` · `neon` · `hydrogen` · two critics | only families other than the builder's (both possible builders' under cascade; `maestro-roles` gives the default); `astra` + the third family for high stakes; neon is offered marked provisional. `carbon` is never offered as a recommendation (explicit-only, unmeasured); a user who types one into "Other" gets it, marked provisional |
 | Rounds (`Rundy`) | 2 · 1 · 4 | 1 for a settled plan; 4 for a design-heavy or high-stakes plan |
 | Review (`Review`) — not asked under plan-only | none · `cross` · `full` · `self` | `cross` or `full` for high stakes; none for mechanical work |
 | Tests (`Testy`) | `covering` · `covering,browser` · `full` · `full,browser` | `browser` when the run changes a flow a browser suite covers; `full` for shared reach (SKILL.md "Test scope"); skipping tests is not an option — the user can still type it into "Other", and it is illegal under cascade |
@@ -125,7 +125,7 @@ Anything left unanswered takes the recommended option, and the flag line says so
 ## Output
 
 ```
-Setup: /maestro --model=opus --critic=astra,argon --rounds=2 --review=cross --tests=covering [--advisor[=<slot>]] <task>
+Setup: /maestro --model=opus --critic=astra,neon --rounds=2 --review=cross --tests=covering [--advisor[=<slot>]] <task>
 Assign: implementer=opus (user, setup; rubric: UI) · critic=astra (user, setup) · …
 ```
 

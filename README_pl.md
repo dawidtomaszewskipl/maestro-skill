@@ -96,7 +96,7 @@ dni, o ile wersja CLI i konto się nie zmieniły. Szczegóły: [setup and runnin
 | `/maestro --advisor <zadanie>` | opcjonalne, domyślnie wyłączone: wykonawca może raz się zatrzymać (`--advisor-checkpoints=2` albo `3`, jeśli więcej) i zapytać model z innej rodziny, tylko do odczytu, o krótką radę, którą dyrygent mu przekazuje; `--advisor=astra` wskazuje go z nazwy. Rada nigdy nie jest bramką i nie jest jeszcze zmierzona |
 | `/maestro --resume` | dokończenie przerwanego przebiegu |
 
-Zwykłe słowa też działają: „krytykuj argonem”, „opus przez agy”, „bez testów przeglądarkowych”.
+Zwykłe słowa też działają: „krytykuj neonem”, „opus przez agy”, „bez testów przeglądarkowych”.
 Wszystkie flagi są wymienione w `SKILL.md`; ściąga z objaśnieniami jest w
 [słowniku](docs/guide/glossary.md).
 
@@ -117,7 +117,7 @@ końca przebiegu. Nowy Opus albo nowy Sol nie wymaga aktualizacji maestro.
 | | `sol` | koń roboczy: duże samodzielne kawałki pracy i domyślny krytyk budowy robionej przez Claude |
 | | `luna` | szybki i tani: szkicuje w kaskadzie (niżej) |
 | | `terra` | starsza linia, używana tylko gdy ją wskażesz |
-| Google | `argon` | krytyk i recenzent od Google; buduje tylko gdy go wskażesz |
+| Google | `neon` | krytyk i recenzent od Google (Gemini 4 Neon; do 2026-11-30 był nim Argon, którego Google wycofał); buduje tylko gdy go wskażesz |
 | | `carbon`, `neon` | Gemini 4 Carbon i Neon — tu jeszcze niezmierzone: używane tylko gdy wskażesz je jako wykonawcę, krytyka albo recenzenta (nigdy jako szkicującego w kaskadzie, nigdy wybierane na arbitra) |
 | | `hydrogen` | szybka i tania praca mechaniczna, gdy chcesz oszczędzić pulę Claude — Gemini 4 Hydrogen (następca Gemini 3.8 Flash według zapowiedzi Google z 2026-11-12; Flash nie jest już używany) |
 
@@ -187,8 +187,8 @@ diffu i nie uruchomi testów.
 
 ## Znane ograniczenia
 
-- **Argon** jako wykonawca nie był jeszcze mierzony, a **Gemini 4 Hydrogen** jest nowy: Google go
-  nie ogłosił, a ledger nie ma jeszcze żadnych jego przebiegów.
+- **Neon** i **Hydrogen** są nowe: ledger nie ma jeszcze żadnych ich przebiegów, więc Neon jest
+  oznaczany jako provisional w każdej roli.
 - **Fable i Haiku** nie mają drugiej drogi w subskrypcji: gdy skończy się ich limit natywny, dalej
   pracują tylko na kredycie API (`--sdk` albo `api.fallback = true`).
 - **Kredyt API** widać tylko w Console; kwota w dolarach w ledgerze to szacunek SDK, nie faktura.
